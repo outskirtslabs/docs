@@ -103,6 +103,82 @@
     (is (str/includes? expr "pkgs = import flake.inputs.nixpkgs.outPath {};"))
     (is (not (str/includes? expr "builtins.getFlake \"nixpkgs\"")))))
 
+(def archive-project
+  {:type "github"
+   :url "https://github.com/outskirtslabs/xitstash.git"
+   :rev "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   :hash "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+   :branches ["HEAD"]
+   :start-path "doc"})
+
+(deftest github-project-round-trip
+  (with-temp-docs-root
+    (fn [docs-root]
+      (let [file (str (fs/path docs-root "pkgs" "projects.nix"))
+            projects {"private" archive-project
+                      "public" {:url "https://github.com/outskirtslabs/demo.git"
+                                :rev "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                                :hash "sha256-existing"
+                                :refs-hash (#'tasks/sha256-sri "")
+                                :branches ["HEAD" "v{0..9}*"]
+                                :start-path "doc"}}
+            original (#'tasks/render-projects-nix projects)]
+        (fs/create-dirs (fs/parent file))
+        (spit file original)
+        (is (= (assoc-in projects ["private" :refs-hash] nil)
+               (#'tasks/parse-projects docs-root)))
+        (with-redefs [fs/absolutize (fn [_] docs-root)
+                      p/shell (fn [_ command & args]
+                                (if (= "nix" command)
+                                  {:out "{\"rev\":\"cccccccccccccccccccccccccccccccccccccccc\",\"hash\":\"sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=\"}"}
+                                  {:exit 0
+                                   :out (if (= "HEAD" (last args))
+                                          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\tHEAD\n"
+                                          "")}))]
+          (tasks/update-projects)
+          (is (= (-> projects
+                     (assoc-in ["private" :refs-hash] nil)
+                     (assoc-in ["private" :rev] "cccccccccccccccccccccccccccccccccccccccc")
+                     (assoc-in ["private" :hash] "sha256-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB="))
+                 (#'tasks/parse-projects docs-root)))
+          (let [updated (slurp file)]
+            (tasks/update-projects)
+            (is (= updated (slurp file)))))))))
+
+(deftest github-update-failure-preserves-pins
+  (doseq [output [:fetch-failed "not-json" "{}" "{\"rev\":\"bad\",\"hash\":\"sha256-bad\"}"]]
+    (with-temp-docs-root
+      (fn [docs-root]
+        (let [file (str (fs/path docs-root "pkgs" "projects.nix"))
+              original (#'tasks/render-projects-nix {"private" archive-project})]
+          (fs/create-dirs (fs/parent file))
+          (spit file original)
+          (with-redefs [fs/absolutize (fn [_] docs-root)
+                        p/shell (fn [& _]
+                                  (if (= :fetch-failed output)
+                                    (throw (ex-info "Fetch failed" {:exit 1}))
+                                    {:out output}))]
+            (is (thrown? Exception (tasks/update-projects)))
+            (is (= original (slurp file)))))))))
+
+(deftest unknown-source-type-preserves-pins
+  (with-temp-docs-root
+    (fn [docs-root]
+      (let [file (str (fs/path docs-root "pkgs" "projects.nix"))
+            original (#'tasks/render-projects-nix
+                      {"private" (assoc archive-project :type "unsupported")})]
+        (fs/create-dirs (fs/parent file))
+        (spit file original)
+        (with-redefs [fs/absolutize (fn [_] docs-root)]
+          (is (thrown? clojure.lang.ExceptionInfo (tasks/update-projects)))
+          (is (= original (slurp file))))))))
+
+(deftest github-source-rejects-unsupported-configuration
+  (doseq [project [(assoc archive-project :branches ["HEAD" "v*"])
+                   (assoc archive-project :start-path "src")
+                   (assoc archive-project :url "https://example.com/repo.git")]]
+    (is (thrown? clojure.lang.ExceptionInfo (#'tasks/github-source-pin project)))))
+
 (deftest render-projects-nix-uses-valid-nix-comment
   (let [rendered (#'tasks/render-projects-nix
                   {"demo" {:url "https://github.com/outskirtslabs/demo.git"

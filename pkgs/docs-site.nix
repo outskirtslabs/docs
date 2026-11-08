@@ -3,6 +3,7 @@
   buildNpmPackage,
   nodejs_22,
   fetchgit,
+  runCommand,
   babashka,
   gitMinimal,
   curl,
@@ -21,13 +22,52 @@ let
   projects = import ./projects.nix;
 
   fetchedProjects = lib.mapAttrs (
-    _projectName:
-    {
+    projectName:
+    project@{
       url,
       rev,
       hash,
       ...
     }:
+    if (project.type or "git") == "github" then
+      let
+        coordinates = builtins.match "https://github.com/([^/]+)/([^/]+)\\.git" url;
+        archive = builtins.fetchTree {
+          type = "github";
+          owner = builtins.elemAt coordinates 0;
+          repo = builtins.elemAt coordinates 1;
+          inherit rev;
+          narHash = hash;
+        };
+        # Copy during evaluation so the private archive is not a build input.
+        docsOnly = builtins.path {
+          path = "${archive.outPath}/doc";
+          name = "${projectName}-docs";
+        };
+      in
+      assert coordinates != null;
+      assert project.branches == [ "HEAD" ];
+      assert (project.start_path or "doc") == "doc";
+      runCommand "${projectName}-docs-source" { nativeBuildInputs = [ gitMinimal ]; } ''
+        mkdir -p "$out/doc"
+        cp -R ${docsOnly}/. "$out/doc/"
+        chmod -R u+w "$out"
+        cd "$out"
+        export HOME="$TMPDIR/home"
+        mkdir -p "$HOME"
+        export GIT_CONFIG_NOSYSTEM=1
+        export GIT_AUTHOR_DATE="2000-01-01T00:00:00Z"
+        export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"
+        git init -q --initial-branch=main
+        git add doc
+        git -c user.name='docs builder' -c user.email='docs@example.invalid' \
+          -c commit.gpgsign=false commit -q -m 'documentation snapshot'
+        # Remove filesystem-specific stat data from the Git index.
+        rm .git/index
+        git read-tree HEAD
+      ''
+    else
+    assert (project.type or "git") == "git";
     fetchgit {
       inherit url rev hash;
       leaveDotGit = true;
@@ -54,6 +94,8 @@ let
         "v{0..9}*"
       ];
     start_path = project.start_path or "doc";
+  } // lib.optionalAttrs ((project.type or "git") == "github") {
+    edit_url = false;
   }) projects;
 
   playbookJson = builtins.toJSON {

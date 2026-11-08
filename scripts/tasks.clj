@@ -4,6 +4,7 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as p]
             [borkdude.rewrite-edn :as r]
+            [cheshire.core :as json]
             [clojure.string :as str]))
 
 (def bb-tasks-dep 'outskirtslabs/bb-tasks)
@@ -116,6 +117,25 @@
                        :out out
                        :err err})))))
 
+(defn- github-source-pin
+  [{:keys [url branches start-path]}]
+  (let [[_ owner repo] (re-matches #"https://github\.com/([^/]+)/([^/]+)\.git" url)]
+    (when-not (and owner repo (= ["HEAD"] branches) (= "doc" start-path))
+      (throw (ex-info "GitHub sources require a canonical URL, HEAD only and doc/"
+                      {:url url :branches branches :start-path start-path})))
+    (let [expr (str "let s = builtins.fetchTree { type = \"github\"; owner = "
+                    (nix-string owner) "; repo = " (nix-string repo)
+                    "; }; in { rev = s.rev; hash = s.narHash; }")
+          {:keys [out]} (p/shell {:out :string} "nix" "eval" "--impure" "--json"
+                                 "--refresh" "--expr" expr)
+          pin (json/parse-string out true)]
+      (when-not (and (string? (:rev pin))
+                     (re-matches #"[0-9a-f]{40}" (:rev pin))
+                     (string? (:hash pin))
+                     (re-matches #"sha256-[A-Za-z0-9+/]{43}=" (:hash pin)))
+        (throw (ex-info "Invalid GitHub source revision or NAR hash" {:url url})))
+      (select-keys pin [:rev :hash]))))
+
 (defn- prefetch-npm-deps-hash
   [lock-file]
   (let [{:keys [out err exit]} (p/shell {:out :string :err :string :continue true}
@@ -166,12 +186,13 @@
         (->> (re-seq project-re content)
              (map (fn [[_ key body]]
                     [key
-                     {:url (some-> (body-field body "url") normalize-git-url)
-                      :rev (body-field body "rev")
-                      :hash (body-field body "hash")
-                      :refs-hash (body-field body "refs_hash")
-                      :branches (normalize-branches (body-string-list body "branches"))
-                      :start-path (or (body-field body "start_path") "doc")}]))
+                     (cond-> {:url (some-> (body-field body "url") normalize-git-url)
+                              :rev (body-field body "rev")
+                              :hash (body-field body "hash")
+                              :refs-hash (body-field body "refs_hash")
+                              :branches (normalize-branches (body-string-list body "branches"))
+                              :start-path (or (body-field body "start_path") "doc")}
+                       (body-field body "type") (assoc :type (body-field body "type")))]))
              (into {}))))))
 
 (defn- nix-escape
@@ -189,12 +210,14 @@
   (str "[ " (str/join " " (map nix-string xs)) " ]"))
 
 (defn- render-project
-  [[project-name {:keys [url rev hash refs-hash branches start-path]}]]
+  [[project-name {:keys [url rev hash refs-hash branches start-path type]}]]
   (str "  " (nix-string project-name) " = {\n"
+       (when type (str "    type = " (nix-string type) ";\n"))
        "    url = " (nix-string url) ";\n"
        "    rev = " (nix-string rev) ";\n"
        "    hash = " (nix-string hash) ";\n"
-       "    refs_hash = " (nix-string refs-hash) ";\n"
+       (when (not= "github" type)
+         (str "    refs_hash = " (nix-string refs-hash) ";\n"))
        "    branches = " (nix-string-list branches) ";\n"
        "    start_path = " (nix-string start-path) ";\n"
        "  };"))
@@ -210,7 +233,10 @@
 (defn update-projects
   "Update `pkgs/projects.nix` by polling each configured project URL's remote HEAD.
 
-  Hashes are computed via the same `fetchgit` + `postFetch` pipeline used by
+  GitHub archive entries use Nix's authenticated GitHub fetcher and support
+  only HEAD documentation under doc/. Other entries use full Git history.
+
+  Git hashes are computed via the same `fetchgit` + `postFetch` pipeline used by
   `pkgs/docs-site.nix` (inside `prefetch-hash`), not plain `nix-prefetch-git`.
   We intentionally normalize `.git` internals there (`rm .git/FETCH_HEAD`,
   expire reflogs, remove volatile `*.bitmap`/`*.keep`) because
@@ -223,25 +249,31 @@
   (let [docs-root (str (fs/absolutize "."))
         existing-projects (parse-projects docs-root)
         projects (->> existing-projects
-                      (map (fn [[project-name {:keys [url rev hash refs-hash branches start-path]}]]
+                      (map (fn [[project-name {:keys [url rev hash refs-hash branches start-path type] :as project}]]
                              (when (str/blank? url)
                                (throw (ex-info "Project entry is missing required url"
                                                {:project project-name})))
-                             (let [remote-url (normalize-git-url url)
-                                   latest-rev (remote-head-rev remote-url)
-                                   latest-refs-hash (remote-refs-hash remote-url)
-                                   latest-hash (if (and (= latest-rev rev)
-                                                        (= latest-refs-hash refs-hash)
-                                                        (not (str/blank? hash)))
-                                                 hash
-                                                 (prefetch-hash docs-root remote-url latest-rev))]
-                               [project-name
-                                {:url remote-url
-                                 :rev latest-rev
-                                 :hash latest-hash
-                                 :refs-hash latest-refs-hash
-                                 :branches branches
-                                 :start-path start-path}])))
+                             (case (or type "git")
+                               "github" [project-name (merge (dissoc project :refs-hash)
+                                                             (github-source-pin project))]
+                               "git"
+                               (let [remote-url (normalize-git-url url)
+                                     latest-rev (remote-head-rev remote-url)
+                                     latest-refs-hash (remote-refs-hash remote-url)
+                                     latest-hash (if (and (= latest-rev rev)
+                                                          (= latest-refs-hash refs-hash)
+                                                          (not (str/blank? hash)))
+                                                   hash
+                                                   (prefetch-hash docs-root remote-url latest-rev))]
+                                 [project-name
+                                  {:url remote-url
+                                   :rev latest-rev
+                                   :hash latest-hash
+                                   :refs-hash latest-refs-hash
+                                   :branches branches
+                                   :start-path start-path}])
+                               (throw (ex-info "Unsupported project source type"
+                                               {:project project-name :type type})))))
                       (into {}))
         out-file (str (fs/path docs-root "pkgs" "projects.nix"))]
     (when (empty? existing-projects)

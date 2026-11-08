@@ -1,0 +1,76 @@
+= Project source reference
+
+`pkgs/projects.nix` pins the project sources for Nix site builds.
+`playbook.yml` lists local checkouts for development builds.
+Both lists must include an adopted project.
+
+== Source types
+
+[cols="1,2,2"]
+|===
+|Field |Default Git source |GitHub archive source
+
+|`type`
+|Absent or `"git"`
+|`"github"`
+
+|`url`
+|Git repository URL
+|Canonical `https://github.com/<account>/<repo>.git`
+
+|`rev`
+|Pinned Git revision
+|Pinned GitHub revision
+
+|`hash`
+|NAR hash of the full Git fetch and normalised Git metadata
+|NAR hash of the GitHub archive
+
+|`refs_hash`
+|Hash of remote heads and tags
+|Omitted
+
+|`branches`
+|Antora branch selection
+|Exactly `[ "HEAD" ]`
+
+|`start_path`
+|Component directory, default `doc`
+|Exactly `doc`
+|===
+
+The Git source supports release branches and tags.
+The GitHub source supplies only the pinned documentation tree.
+It constructs a local Git repository for Antora with a fixed synthetic commit date.
+That date is not the upstream commit date.
+Edit links are disabled for archive sources.
+
+== Authentication and private source
+
+GitHub sources use Nix's built-in GitHub fetcher.
+Private repositories require a suitable GitHub access token in the Nix fetching context.
+A token available on one machine does not provide access on another evaluator.
+
+Tokens are not part of project entries, fetch URLs or derivations.
+Repository visibility is unchanged.
+
+Fetching places the whole private revision in the evaluator's local Nix store.
+That store is normally readable by local users.
+During evaluation, a separate store object is created from `doc/`.
+Only that documentation object becomes an input to the synthetic repository and site build.
+
+This separation excludes private implementation files from the site's build inputs.
+It does not make the evaluator's store confidential.
+Cache tools that upload every fetched object, rather than selected build closures, can still publish the private archive.
+
+The contents of `doc/`, including examples and generated API reference, are intended for publication.
+
+== Updating pins
+
+`bb projects.nix` updates all configured entries.
+For Git sources it checks HEAD and remote refs, then recomputes the source hash when either changes.
+For GitHub sources it resolves HEAD and the archive hash in one authenticated Nix fetch.
+
+All fetches and validation finish before the task writes the file.
+A fetch or validation failure leaves existing pins unchanged.
+The updater preserves the source type.

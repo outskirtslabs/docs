@@ -136,10 +136,10 @@
   };
 
   "ol.smolvm" = {
+    type = "github";
     url = "https://github.com/outskirtslabs/smolvm-clj.git";
     rev = "762adcfdcd014f2685e6731e41f261304fed4f5b";
-    hash = "sha256-FH2PxGrST0KOUPGkWKg+4LdKXv0aIXpiNZH9MDA/Wu8=";
-    refs_hash = "sha256-hVI5RxIN3rNbUovOYP7ERdp2K7bAypI88xrxze3GnXs=";
+    hash = "sha256-/cfbZhE4ONCfDcts+zp3GvZa0Q7l+OYMFjM6KequBms=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };
@@ -158,6 +158,15 @@
     rev = "acd6f57e7911cdb9d7b9da2e7623025001104680";
     hash = "sha256-l8akcJg3Bd36XFIksocOSA8Uqs41xJ7/xeSKGAwHCZE=";
     refs_hash = "sha256-2jKZrZFhaXqpAnliLNjLfIlyuSq1GZmzeQ45wSMaQOc=";
+    branches = [ "HEAD" ];
+    start_path = "doc";
+  };
+
+  "ol.xitstash" = {
+    type = "github";
+    url = "https://github.com/outskirtslabs/xitstash.git";
+    rev = "12391d2a9410ce5229f4a0c64cc591adbbacb0e4";
+    hash = "sha256-za4qqe2sqL1YpVDsAiZqGJ6s3A7itV7Dh6WTKynzBvE=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };

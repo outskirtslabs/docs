@@ -3,6 +3,8 @@
 
 Visit live at https://docs.outskirtslabs.com[docs.outskirtslabs.com]
 
+For project pins and authenticated fetching, see link:docs/project-sources.adoc[Project source reference].
+
 ❤️ Built with https://antora.org[Antora] and https://babashka.org[Babashka]
 
 Copyright © 2026 Casey Link <casey@outskirtslabs.com>
