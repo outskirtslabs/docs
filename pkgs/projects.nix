@@ -165,8 +165,8 @@
   "ol.xitstash" = {
     type = "github";
     url = "https://github.com/outskirtslabs/xitstash.git";
-    rev = "12391d2a9410ce5229f4a0c64cc591adbbacb0e4";
-    hash = "sha256-za4qqe2sqL1YpVDsAiZqGJ6s3A7itV7Dh6WTKynzBvE=";
+    rev = "e3b2aaa81c9fc4cb59ff7530bf733f1a0d40dc5b";
+    hash = "sha256-u+kGx+dJn9JF7x1QNv0TC5gMJ65Ywy5Qvmf+15ZNm18=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };
