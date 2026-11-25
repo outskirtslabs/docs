@@ -164,9 +164,9 @@
 
   "ol.vips" = {
     url = "https://github.com/outskirtslabs/vips.git";
-    rev = "2d390251f3abaf36daea5febc0382f6a277f05ee";
-    hash = "sha256-fF5wpt3l5xIhCZpO29H4vw+5pOIp2jGflkFE94602Po=";
-    refs_hash = "sha256-h8CDBZk5IfBpgm4V9+NrgLr8bbFaQOh/xnTDisVQ3oU=";
+    rev = "f3a54aada67e8ab112b50349d35ce4f77e122217";
+    hash = "sha256-CuNBWwRRTj3/8pwfbnXPaVoVJbS7VpxnTGAC2x+NENM=";
+    refs_hash = "sha256-RXj+vA+9fazuJMNlg7ucU7H854F4cjPokBprxYq6YI8=";
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
