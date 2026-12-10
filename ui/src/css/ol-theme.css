@@ -302,21 +302,36 @@ mark {
     url(../img/phosphor-warning.svg);
 }
 
-/* Use horizontal scrolling for large tables */
+/* Use horizontal scrolling for wide tables without breaking column proportions */
 
-.doc table.tableblock {
-  display: block;
-  width: 100%;
+.doc .tablecontainer {
   overflow-x: auto;
   overflow-y: hidden;
+  max-inline-size: 100%;
+  container-type: inline-size;
 }
 
+.doc table.tableblock {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.doc table.tableblock th,
 .doc table.tableblock td {
-  min-width: 10rem;
+  overflow-wrap: break-word;
 }
 
 .doc td.tableblock > .content {
-  word-wrap: unset;
+  word-wrap: normal;
+  overflow-wrap: break-word;
+}
+
+@container (inline-size < 34rem) {
+  .doc .tablecontainer > table.tableblock:has(> thead > tr > :nth-child(3)),
+  .doc .tablecontainer > table.tableblock:has(> tbody > tr > :nth-child(3)) {
+    min-width: 34rem;
+  }
 }
 
 .doc table.frame-all,
