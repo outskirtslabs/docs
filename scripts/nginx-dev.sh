@@ -63,7 +63,12 @@ EOF
 
 nginx_cmd_raw() {
   local args="${1:-}"
-  nix-shell -p nginx --run "nginx -e stderr -p '$RUNTIME_DIR/' -c '$CONF_PATH' $args"
+  if command -v nginx >/dev/null 2>&1; then
+    # shellcheck disable=SC2086
+    nginx -e stderr -p "$RUNTIME_DIR/" -c "$CONF_PATH" $args
+  else
+    nix-shell -p nginx --run "nginx -e stderr -p '$RUNTIME_DIR/' -c '$CONF_PATH' $args"
+  fi
 }
 
 nginx_test_quiet() {
@@ -98,7 +103,11 @@ reload_server() {
 foreground_server() {
   nginx_test_quiet
   echo "Serving $SITE_DIR at http://localhost:$PORT"
-  nix-shell -p nginx --run "nginx -e stderr -p '$RUNTIME_DIR/' -c '$CONF_PATH' -g 'daemon off; error_log stderr error;'"
+  if command -v nginx >/dev/null 2>&1; then
+    nginx -e stderr -p "$RUNTIME_DIR/" -c "$CONF_PATH" -g "daemon off; error_log stderr error;"
+  else
+    nix-shell -p nginx --run "nginx -e stderr -p '$RUNTIME_DIR/' -c '$CONF_PATH' -g 'daemon off; error_log stderr error;'"
+  fi
 }
 
 case "$COMMAND" in

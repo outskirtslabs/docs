@@ -15,8 +15,8 @@
   {:doc "Serve the built site locally with nginx."
    :task (shell "nix develop --command bash scripts/nginx-dev.sh foreground")}
   dev
-  {:doc "Run docs dev mode with watching, auto rebuild, and live reload."
-   :task (shell "nix develop --command bash scripts/dev.sh")}
+  {:doc "Run docs dev mode with watching, auto rebuild, and live reload. Optional args filter project(s), e.g. `bb dev busker`."
+   :task (apply shell "nix" "develop" "--command" "bash" "scripts/dev.sh" *command-line-args*)}
   projects.nix
   {:doc "Update pkgs/projects.nix from configured project URLs."
    :task (tasks/update-projects)}

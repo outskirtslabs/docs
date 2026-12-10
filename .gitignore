@@ -2,6 +2,7 @@
 extra/
 build/
 .antora-playbook.worktree.yml
+.antora-playbook.dev.yml
 node_modules/
 ui/node_modules/
 ui/build/

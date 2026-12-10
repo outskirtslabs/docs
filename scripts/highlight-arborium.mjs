@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
@@ -24,6 +25,8 @@ const LANGUAGE_ALIASES = new Map([
 
 function parseArgs (argv) {
   let siteDir = path.join('build', 'site')
+  let cacheFile = undefined
+  let useCache = process.env.ARBORIUM_CACHE !== '0'
 
   for (let idx = 0; idx < argv.length; idx += 1) {
     const arg = argv[idx]
@@ -32,8 +35,17 @@ function parseArgs (argv) {
       idx += 1
       continue
     }
+    if (arg === '--cache-file') {
+      cacheFile = argv[idx + 1]
+      idx += 1
+      continue
+    }
+    if (arg === '--no-cache') {
+      useCache = false
+      continue
+    }
     if (arg === '--help' || arg === '-h') {
-      return { help: true, siteDir }
+      return { help: true, siteDir, cacheFile, useCache }
     }
     throw new Error(`Unknown argument: ${arg}`)
   }
@@ -42,11 +54,11 @@ function parseArgs (argv) {
     throw new Error('Missing value for --site-dir')
   }
 
-  return { help: false, siteDir }
+  return { help: false, siteDir, cacheFile, useCache }
 }
 
 function usage () {
-  return 'Usage: node scripts/highlight-arborium.mjs [--site-dir build/site]'
+  return 'Usage: node scripts/highlight-arborium.mjs [--site-dir build/site] [--cache-file path | --no-cache]'
 }
 
 function getAttr (attrs, name) {
@@ -239,6 +251,79 @@ function aggregateWarningCounts (warnings, counts) {
   }
 }
 
+function cacheKey (language, sourceText) {
+  return crypto
+    .createHash('sha256')
+    .update(`${language}\0${sourceText}`)
+    .digest('hex')
+}
+
+export async function loadHighlightCache (cacheFile, version) {
+  if (!cacheFile) return new Map()
+  try {
+    const raw = await fs.readFile(cacheFile, 'utf8')
+    const parsed = JSON.parse(raw)
+    if (parsed && parsed.version === version && parsed.entries && typeof parsed.entries === 'object') {
+      return new Map(Object.entries(parsed.entries))
+    }
+  } catch {
+    // Missing or unreadable cache starts fresh.
+  }
+  return new Map()
+}
+
+export async function saveHighlightCache (cacheFile, version, entries) {
+  if (!cacheFile) return
+  try {
+    await fs.mkdir(path.dirname(cacheFile), { recursive: true })
+    const tmpFile = `${cacheFile}.${process.pid}.${Date.now()}.tmp`
+    const payload = JSON.stringify({
+      version,
+      entries: Object.fromEntries(entries),
+    })
+    await fs.writeFile(tmpFile, payload, 'utf8')
+    await fs.rename(tmpFile, cacheFile)
+  } catch {
+    // Non-fatal in read-only environments.
+  }
+}
+
+export function createCachedHighlighter (highlight, { cache = new Map() } = {}) {
+  let dirty = false
+  let hits = 0
+  let misses = 0
+
+  const wrapped = (language, sourceText) => {
+    const key = cacheKey(language, sourceText)
+    const cached = cache.get(key)
+    if (cached !== undefined) {
+      hits += 1
+      return cached
+    }
+
+    misses += 1
+    const result = highlight(language, sourceText)
+    if (result.ok || result.kind === 'unsupported') {
+      cache.set(key, result)
+      dirty = true
+    }
+    return result
+  }
+
+  return {
+    highlight: wrapped,
+    cache,
+    isDirty: () => dirty,
+    stats: () => ({ hits, misses }),
+  }
+}
+
+export function getArboriumVersion () {
+  const result = spawnSync('arborium', ['--version'], { encoding: 'utf8' })
+  if (result.error || result.status !== 0) return 'unknown'
+  return (result.stdout || result.stderr || '').trim() || 'unknown'
+}
+
 export function preflightArborium () {
   const probe = spawnSync('arborium', ['--lang', 'bash', '--html'], {
     encoding: 'utf8',
@@ -257,9 +342,11 @@ export function preflightArborium () {
   }
 }
 
-export async function processSiteDirectory (siteDir, { highlight, logger = console } = {}) {
+export async function processSiteDirectory (siteDir, { highlight, logger = console, cacheFile = null, cacheVersion = 'v1' } = {}) {
   const htmlFiles = await collectHtmlFiles(siteDir)
   const warningCounts = new Map()
+  const diskCache = await loadHighlightCache(cacheFile, cacheVersion)
+  const cached = createCachedHighlighter(highlight, { cache: diskCache })
 
   const totals = {
     files: htmlFiles.length,
@@ -270,11 +357,13 @@ export async function processSiteDirectory (siteDir, { highlight, logger = conso
     skippedAlreadyHighlighted: 0,
     skippedNoLanguage: 0,
     skippedNotHighlightBlock: 0,
+    cacheHits: 0,
+    cacheMisses: 0,
   }
 
   for (const filePath of htmlFiles) {
     const inputHtml = await fs.readFile(filePath, 'utf8')
-    const transformed = transformHtml(inputHtml, { highlight })
+    const transformed = transformHtml(inputHtml, { highlight: cached.highlight })
 
     totals.candidates += transformed.stats.candidates
     totals.highlighted += transformed.stats.highlighted
@@ -291,12 +380,20 @@ export async function processSiteDirectory (siteDir, { highlight, logger = conso
     }
   }
 
+  const cacheStats = cached.stats()
+  totals.cacheHits = cacheStats.hits
+  totals.cacheMisses = cacheStats.misses
+
+  if (cacheFile && cached.isDirty()) {
+    await saveHighlightCache(cacheFile, cacheVersion, cached.cache)
+  }
+
   const warningLines = [...warningCounts.entries()]
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([language, count]) => `${language}=${count}`)
 
   logger.log(
-    `[arborium] files=${totals.files} changed=${totals.changedFiles} candidates=${totals.candidates} highlighted=${totals.highlighted} unsupported=${totals.unsupported}`
+    `[arborium] files=${totals.files} changed=${totals.changedFiles} candidates=${totals.candidates} highlighted=${totals.highlighted} unsupported=${totals.unsupported} cache_hits=${totals.cacheHits} cache_misses=${totals.cacheMisses}`
   )
 
   if (warningLines.length > 0) {
@@ -317,9 +414,16 @@ async function main () {
   preflightArborium()
 
   const resolvedSiteDir = path.resolve(args.siteDir)
+  const resolvedCacheFile = args.useCache
+    ? path.resolve(args.cacheFile ?? path.join(path.dirname(resolvedSiteDir), '.arborium-cache.json'))
+    : null
+  const cacheVersion = getArboriumVersion()
+
   await processSiteDirectory(resolvedSiteDir, {
     highlight: createArboriumHighlighter(),
     logger: console,
+    cacheFile: resolvedCacheFile,
+    cacheVersion,
   })
 }
 
