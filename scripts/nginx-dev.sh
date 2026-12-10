@@ -97,6 +97,7 @@ reload_server() {
 
 foreground_server() {
   nginx_test_quiet
+  echo "Serving $SITE_DIR at http://localhost:$PORT"
   nix-shell -p nginx --run "nginx -e stderr -p '$RUNTIME_DIR/' -c '$CONF_PATH' -g 'daemon off; error_log stderr error;'"
 }
 
