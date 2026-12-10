@@ -4,6 +4,41 @@
 <div class="releases-scroll">
 <table class="releases-table">
 <tr>
+<td class="release-date">2026-12-10</td>
+<td class="release-lib"><a href="../ol.clast/next/">ol.clast</a></td>
+<td class="release-version">experimental</td>
+</tr>
+<tr>
+<td class="release-date">2026-11-25</td>
+<td class="release-lib"><a href="../ol.vips/0.3.0/">ol.vips</a></td>
+<td class="release-version">v0.3.0</td>
+</tr>
+<tr>
+<td class="release-date">2026-11-25</td>
+<td class="release-lib"><a href="../ol.vips/0.2.0/">ol.vips</a></td>
+<td class="release-version">v0.2.0</td>
+</tr>
+<tr>
+<td class="release-date">2026-11-06</td>
+<td class="release-lib"><a href="../ol.smolvm/next/">ol.smolvm</a></td>
+<td class="release-version">experimental</td>
+</tr>
+<tr>
+<td class="release-date">2026-09-25</td>
+<td class="release-lib"><a href="../ol.protocol53/0.0.1/">ol.protocol53</a></td>
+<td class="release-version">v0.0.1</td>
+</tr>
+<tr>
+<td class="release-date">2026-09-25</td>
+<td class="release-lib"><a href="../ol.vips/0.1.0/">ol.vips</a></td>
+<td class="release-version">v0.1.0</td>
+</tr>
+<tr>
+<td class="release-date">2026-08-29</td>
+<td class="release-lib"><a href="../ol.sfv/0.2/">ol.sfv</a></td>
+<td class="release-version">v0.2.0</td>
+</tr>
+<tr>
 <td class="release-date">2026-07-13</td>
 <td class="release-lib"><a href="../datomic-pro-flake/0.15/">datomic-pro-flake</a></td>
 <td class="release-version">v0.15.0</td>
@@ -46,11 +81,6 @@
 <tr>
 <td class="release-date">2026-03-09</td>
 <td class="release-lib"><a href="../ol.trixnity/next/">ol.trixnity</a></td>
-<td class="release-version">experimental</td>
-</tr>
-<tr>
-<td class="release-date">2026-02-16</td>
-<td class="release-lib"><a href="../ol.protocol53/next/">ol.protocol53</a></td>
 <td class="release-version">experimental</td>
 </tr>
 <tr>
@@ -217,6 +247,13 @@ An assortment of general intersest documentation for the OSS project collector.
 <td class="lib-desc">Busker is your Clojure web server that plays live on the open web</td>
 </tr>
 <tr>
+<td class="lib-name"><a href="../ol.clast/next/">ol.clast</a></td>
+<td><span class="platform-tag">clj</span></td>
+<td class="lib-version">&mdash;</td>
+<td><span class="status-badge status-experimental">experimental</span></td>
+<td class="lib-desc">Content-addressed, deduplicating blob store backed by SQLite</td>
+</tr>
+<tr>
 <td class="lib-name"><a href="../ol.clave/next/">ol.clave</a></td>
 <td><span class="platform-tag">clj</span></td>
 <td class="lib-version">&mdash;</td>
@@ -245,9 +282,9 @@ An assortment of general intersest documentation for the OSS project collector.
 <td class="lib-desc">Unified LLM API and agent runtime for Clojure, ClojureScript, and Clojure Dart</td>
 </tr>
 <tr>
-<td class="lib-name"><a href="../ol.protocol53/next/">ol.protocol53</a></td>
+<td class="lib-name"><a href="../ol.protocol53/0.0.1/">ol.protocol53</a></td>
 <td><span class="platform-tag">clj</span></td>
-<td class="lib-version">&mdash;</td>
+<td class="lib-version"><a href="https://github.com/outskirtslabs/protocol53/releases/tag/p53/v0.0.1">v0.0.1</a></td>
 <td><span class="status-badge status-experimental">experimental</span></td>
 <td class="lib-desc">One Clojure API for managing DNS records across providers</td>
 </tr>
@@ -259,11 +296,18 @@ An assortment of general intersest documentation for the OSS project collector.
 <td class="lib-desc">Fast RON (Readable Object Notation) reader and writer for Clojure</td>
 </tr>
 <tr>
-<td class="lib-name"><a href="../ol.sfv/0.1/">ol.sfv</a></td>
+<td class="lib-name"><a href="../ol.sfv/0.2/">ol.sfv</a></td>
 <td><span class="platform-tag">clj</span></td>
-<td class="lib-version"><a href="https://github.com/outskirtslabs/sfv/releases/tag/v0.1.0">v0.1.0</a></td>
+<td class="lib-version"><a href="https://github.com/outskirtslabs/sfv/releases/tag/v0.2.0">v0.2.0</a></td>
 <td><span class="status-badge status-stable">stable</span></td>
 <td class="lib-desc">A 0-dependency Clojure library for parsing and generating Structured Field Values for HTTP (RFC 9651/8941)</td>
+</tr>
+<tr>
+<td class="lib-name"><a href="../ol.smolvm/next/">ol.smolvm</a></td>
+<td><span class="platform-tag">clj</span> <span class="platform-tag">bb</span></td>
+<td class="lib-version">&mdash;</td>
+<td><span class="status-badge status-experimental">experimental</span></td>
+<td class="lib-desc">Run local and cloud microVMs from Clojure and Babashka</td>
 </tr>
 <tr>
 <td class="lib-name"><a href="../ol.sops/0.1/">ol.sops</a></td>
@@ -280,10 +324,10 @@ An assortment of general intersest documentation for the OSS project collector.
 <td class="lib-desc">A Clojure adapter for Trixnity, a Matrix SDK.</td>
 </tr>
 <tr>
-<td class="lib-name"><a href="../ol.vips/0.0.1/">ol.vips</a></td>
+<td class="lib-name"><a href="../ol.vips/0.3.0/">ol.vips</a></td>
 <td><span class="platform-tag">clj</span></td>
-<td class="lib-version"><a href="https://github.com/outskirtslabs/vips/releases/tag/v0.0.1">v0.0.1</a></td>
-<td><span class="status-badge status-experimental">experimental</span></td>
+<td class="lib-version"><a href="https://github.com/outskirtslabs/vips/releases/tag/v0.3.0">v0.3.0</a></td>
+<td><span class="status-badge status-maturing">maturing</span></td>
 <td class="lib-desc">Clojure bindings for libvips image processing library</td>
 </tr>
 </tbody>
@@ -385,6 +429,17 @@ An assortment of general intersest documentation for the OSS project collector.
 
 <div class="project-entry">
 <div class="project-header">
+<a href="../ol.clast/next/" class="project-name">ol.clast</a>
+<span class="project-meta">
+<span class="platform-tag">clj</span>
+<span class="status-badge status-experimental">experimental</span>
+</span>
+</div>
+<div class="project-desc">Content-addressed, deduplicating blob store backed by SQLite</div>
+</div>
+
+<div class="project-entry">
+<div class="project-header">
 <a href="../ol.clave/next/" class="project-name">ol.clave</a>
 <span class="project-meta">
 <span class="platform-tag">clj</span>
@@ -431,9 +486,10 @@ An assortment of general intersest documentation for the OSS project collector.
 
 <div class="project-entry">
 <div class="project-header">
-<a href="../ol.protocol53/next/" class="project-name">ol.protocol53</a>
+<a href="../ol.protocol53/0.0.1/" class="project-name">ol.protocol53</a>
 <span class="project-meta">
 <span class="platform-tag">clj</span>
+<span class="project-version"><a href="https://github.com/outskirtslabs/protocol53/releases/tag/p53/v0.0.1">v0.0.1</a></span>
 <span class="status-badge status-experimental">experimental</span>
 </span>
 </div>
@@ -453,14 +509,25 @@ An assortment of general intersest documentation for the OSS project collector.
 
 <div class="project-entry">
 <div class="project-header">
-<a href="../ol.sfv/0.1/" class="project-name">ol.sfv</a>
+<a href="../ol.sfv/0.2/" class="project-name">ol.sfv</a>
 <span class="project-meta">
 <span class="platform-tag">clj</span>
-<span class="project-version"><a href="https://github.com/outskirtslabs/sfv/releases/tag/v0.1.0">v0.1.0</a></span>
+<span class="project-version"><a href="https://github.com/outskirtslabs/sfv/releases/tag/v0.2.0">v0.2.0</a></span>
 <span class="status-badge status-stable">stable</span>
 </span>
 </div>
 <div class="project-desc">A 0-dependency Clojure library for parsing and generating Structured Field Values for HTTP (RFC 9651/8941)</div>
+</div>
+
+<div class="project-entry">
+<div class="project-header">
+<a href="../ol.smolvm/next/" class="project-name">ol.smolvm</a>
+<span class="project-meta">
+<span class="platform-tag">clj</span> <span class="platform-tag">bb</span>
+<span class="status-badge status-experimental">experimental</span>
+</span>
+</div>
+<div class="project-desc">Run local and cloud microVMs from Clojure and Babashka</div>
 </div>
 
 <div class="project-entry">
@@ -488,11 +555,11 @@ An assortment of general intersest documentation for the OSS project collector.
 
 <div class="project-entry">
 <div class="project-header">
-<a href="../ol.vips/0.0.1/" class="project-name">ol.vips</a>
+<a href="../ol.vips/0.3.0/" class="project-name">ol.vips</a>
 <span class="project-meta">
 <span class="platform-tag">clj</span>
-<span class="project-version"><a href="https://github.com/outskirtslabs/vips/releases/tag/v0.0.1">v0.0.1</a></span>
-<span class="status-badge status-experimental">experimental</span>
+<span class="project-version"><a href="https://github.com/outskirtslabs/vips/releases/tag/v0.3.0">v0.3.0</a></span>
+<span class="status-badge status-maturing">maturing</span>
 </span>
 </div>
 <div class="project-desc">Clojure bindings for libvips image processing library</div>
