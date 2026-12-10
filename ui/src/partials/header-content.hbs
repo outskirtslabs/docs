@@ -10,7 +10,7 @@
           data-flask-hover-target=".site-logo-link"
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 100 100"
-          alt="Outskirts Labs' logo, a laboratory flask with a bubbling cactus inside."
+          aria-label="Outskirts Labs' logo, a laboratory flask with a bubbling cactus inside."
           role="img"
         >
           <use href="#ol-logo-flask"></use>
@@ -25,7 +25,13 @@
           <use href="#ol-logo-wordmark"></use>
         </svg>
       </a>
-      <button class="navbar-burger" data-target="topbar-nav">
+      <button
+        type="button"
+        class="navbar-burger"
+        data-target="topbar-nav"
+        aria-label="Toggle navigation"
+        aria-expanded="false"
+      >
         <span></span>
         <span></span>
         <span></span>
@@ -113,6 +119,9 @@
     </div>
     <div class="theme-toggle" role="radiogroup" aria-label="Theme">
       <button
+        type="button"
+        role="radio"
+        aria-checked="false"
         class="theme-toggle-btn"
         data-theme-value="light"
         aria-label="Light theme"
@@ -150,6 +159,9 @@
           /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" /></svg>
       </button>
       <button
+        type="button"
+        role="radio"
+        aria-checked="false"
         class="theme-toggle-btn"
         data-theme-value="dark"
         aria-label="Dark theme"
@@ -167,6 +179,9 @@
         ><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
       </button>
       <button
+        type="button"
+        role="radio"
+        aria-checked="false"
         class="theme-toggle-btn"
         data-theme-value="system"
         aria-label="System theme"

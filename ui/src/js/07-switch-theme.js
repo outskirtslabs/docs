@@ -27,11 +27,10 @@
       var buttons = containers[c].querySelectorAll('.theme-toggle-btn')
       var pill = containers[c].querySelector('.theme-toggle-pill')
       for (var i = 0; i < buttons.length; i++) {
-        if (buttons[i].getAttribute('data-theme-value') === setting) {
-          buttons[i].classList.add('active')
-        } else {
-          buttons[i].classList.remove('active')
-        }
+        var isSelected = buttons[i].getAttribute('data-theme-value') === setting
+        buttons[i].classList.toggle('active', isSelected)
+        buttons[i].setAttribute('aria-checked', String(isSelected))
+        buttons[i].setAttribute('tabindex', isSelected ? '0' : '-1')
       }
       if (pill) {
         pill.setAttribute('data-pos', posMap[setting] || '2')
@@ -66,16 +65,35 @@
   var initial = getStoredTheme()
   applyTheme(initial)
 
-  // Bind click handlers on all toggle instances
+  // Bind click and keyboard handlers on all toggle instances
   var containers = document.querySelectorAll('.theme-toggle')
   for (var c = 0; c < containers.length; c++) {
-    var buttons = containers[c].querySelectorAll('.theme-toggle-btn')
-    for (var i = 0; i < buttons.length; i++) {
-      buttons[i].addEventListener('click', function () {
-        var value = this.getAttribute('data-theme-value')
-        saveTheme(value)
-        applyTheme(value)
-      })
-    }
+    ;(function (buttons) {
+      for (var i = 0; i < buttons.length; i++) {
+        ;(function (index) {
+          buttons[index].addEventListener('click', function () {
+            var value = this.getAttribute('data-theme-value')
+            saveTheme(value)
+            applyTheme(value)
+          })
+          buttons[index].addEventListener('keydown', function (e) {
+            var nextIndex = -1
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+              nextIndex = (index + 1) % buttons.length
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+              nextIndex = (index - 1 + buttons.length) % buttons.length
+            } else {
+              return
+            }
+            e.preventDefault()
+            var target = buttons[nextIndex]
+            var value = target.getAttribute('data-theme-value')
+            saveTheme(value)
+            applyTheme(value)
+            target.focus()
+          })
+        })(i)
+      }
+    })(containers[c].querySelectorAll('.theme-toggle-btn'))
   }
 })()

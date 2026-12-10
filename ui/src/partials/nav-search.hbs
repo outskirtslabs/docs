@@ -28,9 +28,11 @@
       <kbd class="search-key">/</kbd>
     </button>
   </div>
-  <div
-    class="search-modal hidden"
+  <dialog
+    class="search-modal"
     id="search-modal"
+    closedby="any"
+    aria-label="Search documentation"
     data-pagefind-ignore="all"
     data-current-component="{{page.component.name}}"
     data-current-version="{{page.version}}"
@@ -101,7 +103,7 @@
         </button>
       </div>
       <div class="search-modal-meta">
-        <span class="search-modal-count" id="search-modal-count"></span>
+        <span class="search-modal-count" id="search-modal-count" aria-live="polite"></span>
         <span class="search-modal-keymap" aria-label="Search keyboard shortcuts">
           <span class="search-modal-keymap-item">
             <kbd>↑</kbd>/<kbd>↓</kbd><span class="search-modal-keymap-action">nav</span>
@@ -134,4 +136,4 @@
         </div>
       </div>
     </div>
-  </div>
+  </dialog>

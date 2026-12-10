@@ -47,8 +47,9 @@ function initSearchHotkey(options) {
 
   if (!modal || !modalBody || !searchInput || !triggers.length) return
 
-  // Move modal to document.body to escape sidebar stacking context
-  doc.body.appendChild(modal)
+  function isModalOpen() {
+    return Boolean(modal.open)
+  }
 
   function getDropdown(dropdown) {
     return dropdown || modalBody.querySelector('.search-result-dropdown-menu')
@@ -144,18 +145,15 @@ function initSearchHotkey(options) {
   }
 
   function openModal() {
-    if (searchInput.disabled) return
-    modal.classList.remove('hidden')
-    doc.documentElement.classList.add('is-clipped--search')
+    if (searchInput.disabled || isModalOpen()) return
+    modal.showModal()
     resetActiveResult()
     updateResultCount()
     updatePlaceholder()
     searchInput.focus()
   }
 
-  function closeModal() {
-    modal.classList.add('hidden')
-    doc.documentElement.classList.remove('is-clipped--search')
+  function handleModalClosed() {
     resetActiveResult()
     if (searchInput) {
       searchInput.value = ''
@@ -163,11 +161,18 @@ function initSearchHotkey(options) {
         searchInput.dispatchEvent(new EventCtor('input'))
         searchInput.dispatchEvent(new EventCtor('keydown'))
       }
-      searchInput.blur()
     }
     if (modalCount) modalCount.textContent = ''
     updatePlaceholder()
   }
+
+  function closeModal() {
+    if (isModalOpen()) {
+      modal.close()
+    }
+  }
+
+  modal.addEventListener('close', handleModalClosed)
 
   // Trigger button opens modal
   triggers.forEach(function (trigger) {
@@ -190,7 +195,7 @@ function initSearchHotkey(options) {
   })
 
   searchInput.addEventListener('keydown', function (e) {
-    if (modal.classList.contains('hidden')) return
+    if (!isModalOpen()) return
 
     if (e.key === 'ArrowDown') {
       e.preventDefault()
@@ -221,25 +226,19 @@ function initSearchHotkey(options) {
     openModal()
   })
 
-  // Escape closes modal
-  doc.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-      closeModal()
+  if (typeof win.HTMLDialogElement !== 'undefined' && !('closedBy' in win.HTMLDialogElement.prototype)) {
+    var pressedOutside = false
+    var isOutsideDialog = function (e) {
+      var rect = modal.getBoundingClientRect()
+      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom
     }
-  })
-
-  // Backdrop click closes modal (click on .search-modal itself, not the dialog)
-  modal.addEventListener('click', function (e) {
-    if (e.target === modal) {
-      closeModal()
-    }
-  })
-
-  // Prevent clicks inside the dialog from propagating to document.documentElement.
-  var dialog = modal.querySelector('.search-modal-dialog')
-  if (dialog) {
-    dialog.addEventListener('click', function (e) {
-      e.stopPropagation()
+    modal.addEventListener('pointerdown', function (e) {
+      pressedOutside = isOutsideDialog(e)
+    })
+    modal.addEventListener('pointerup', function (e) {
+      var shouldClose = pressedOutside && isOutsideDialog(e)
+      pressedOutside = false
+      if (shouldClose) closeModal()
     })
   }
 

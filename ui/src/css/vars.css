@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+
   /* Outskirts Labs brand colors */
   --color-dark-liver: #524b47;
   --color-dark-orange: #b54726;
@@ -293,6 +295,8 @@
 /* DARK THEME */
 
 html.dark-theme {
+  color-scheme: dark;
+
   /* Dark mode brand colors */
   --color-dark-liver: #6c655e;
   --color-dark-orange: #d8532d;

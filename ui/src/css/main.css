@@ -53,16 +53,6 @@
   max-width: 250px;
 }
 
-.flask,
-.cactus {
-  fill: #201e1d;
-}
-
-html.dark-theme .flask,
-html.dark-theme .cactus {
-  fill: #e0e0e0;
-}
-
 footer #social-icons {
   display: flex;
   align-items: center;

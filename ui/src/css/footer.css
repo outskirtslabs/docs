@@ -5,6 +5,8 @@ footer.footer {
   line-height: var(--footer-line-height);
   padding: 1.5rem;
   border-top: 1px solid var(--color-accent-1);
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .footer-logo-lockup {
@@ -42,5 +44,11 @@ footer.footer {
   .footer-logo-lockup .footer-wordmark {
     height: 26px;
     transform: translateY(-2px);
+  }
+}
+
+@media screen and (max-width: 768px) {
+  footer #social-icons {
+    margin-left: 0;
   }
 }

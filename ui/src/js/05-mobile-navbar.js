@@ -8,7 +8,8 @@
   function toggleNavbarMenu(e) {
     e.stopPropagation() // trap event
     document.documentElement.classList.toggle('is-clipped--navbar')
-    this.classList.toggle('is-active')
+    var isActive = this.classList.toggle('is-active')
+    this.setAttribute('aria-expanded', String(isActive))
     var menu = document.getElementById(this.dataset.target)
     if (menu.classList.toggle('is-active')) {
       menu.style.maxHeight = ''

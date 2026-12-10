@@ -12,7 +12,7 @@ const BUBBLE_POP_CHANCE_IMMEDIATE = 0.05; // Chance to pop immediately after esc
 const BUBBLE_POP_CHANCE_PER_FRAME = 0.01; // Chance to pop on each frame after escaping (1%)
 
 function getPopLineColor() {
-  const isDarkMode = document.documentElement.classList.contains("dark");
+  const isDarkMode = document.documentElement.classList.contains("dark-theme");
   if (isDarkMode) {
     return (
       getComputedStyle(document.documentElement)
@@ -887,10 +887,15 @@ const themeObserver = new MutationObserver((mutations) => {
   });
 });
 
-document.addEventListener("DOMContentLoaded", () => {
+function setupFlaskAnimations() {
   initFlaskAnimations();
-  // Start observing the HTML element for class changes (dark mode toggle)
   themeObserver.observe(document.documentElement, { attributes: true });
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", setupFlaskAnimations);
+} else {
+  setupFlaskAnimations();
+}
 
 export { initFlaskAnimations, startFlaskAnimation };

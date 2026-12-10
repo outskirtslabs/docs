@@ -132,25 +132,29 @@ html.dark-theme .search-trigger .search-icon {
 
 /* ── Search modal overlay ── */
 .search-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10000;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  max-width: none;
+  max-height: none;
+  margin: 80px auto auto;
+  overflow: visible;
+}
+
+.search-modal[open] {
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding-top: 80px;
+  visibility: visible;
+}
+
+.search-modal:modal {
+  overscroll-behavior: contain;
+}
+
+.search-modal::backdrop {
   background: rgba(0, 0, 0, 0.5);
-}
-
-.search-modal.hidden {
-  display: none;
-}
-
-html.is-clipped--search {
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .search-modal-dialog {
@@ -340,7 +344,7 @@ html.is-clipped--search {
 }
 
 /* Dark theme modal adjustments */
-html.dark-theme .search-modal {
+html.dark-theme .search-modal::backdrop {
   background: rgba(0, 0, 0, 0.7);
 }
 
@@ -398,17 +402,17 @@ html.dark-theme .search-modal-keymap kbd {
 
 @media screen and (max-width: 1023.5px) {
   .search-modal {
-    padding-top: 0;
-    justify-content: stretch;
-    align-items: stretch;
+    margin: 0;
+    width: 100vw;
+    height: 100dvh;
     background: var(--body-background-color);
   }
 
   .search-modal-dialog {
     width: 100vw;
     max-width: none;
-    height: 100vh;
-    max-height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
     border-radius: 0;
     box-shadow: none;
   }

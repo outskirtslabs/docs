@@ -143,7 +143,7 @@ function getComponentHeaderText(hit) {
 
 function clearSearchResults(container) {
   if (!container) return
-  container.innerHTML = ''
+  container.replaceChildren()
 }
 
 function appendHighlightedText(doc, target, text, terms) {
