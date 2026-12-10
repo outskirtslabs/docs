@@ -92,9 +92,6 @@ content:
     - url: /home/ramblurr/src/github.com/outskirtslabs/vips
       branches: [HEAD, "v{0..9}*"]
       start_path: doc
-    - url: /home/ramblurr/src/github.com/outskirtslabs/xitstash
-      branches: [HEAD]
-      start_path: doc
 ui:
   bundle:
     url: ./ui/build/ui-bundle.zip

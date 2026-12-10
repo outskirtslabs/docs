@@ -170,13 +170,4 @@
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
-
-  "ol.xitstash" = {
-    type = "github";
-    url = "https://github.com/outskirtslabs/xitstash.git";
-    rev = "202bac716d90f2eb74ea7faa3b43c78f4f0d8b8e";
-    hash = "sha256-IIrK5vCHDMKcFNreZr7px3pXXfsdXVfWC607kmGSDs0=";
-    branches = [ "HEAD" ];
-    start_path = "doc";
-  };
 }

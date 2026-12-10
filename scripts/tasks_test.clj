@@ -105,7 +105,7 @@
 
 (def archive-project
   {:type "github"
-   :url "https://github.com/outskirtslabs/xitstash.git"
+   :url "https://github.com/outskirtslabs/private-demo.git"
    :rev "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
    :hash "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
    :branches ["HEAD"]
