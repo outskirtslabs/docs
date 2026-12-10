@@ -1,194 +1,245 @@
-/* eslint-disable no-undef */
-;(function () {
-  'use strict'
+import { clampNavWidth } from './lib/ui-helpers.js'
+import { rocket } from './vendor/datastar-rocket.min.js'
 
-  var SECT_CLASS_RX = /^sect(\d)$/
+const SECT_CLASS_RX = /^sect(\d)$/
 
-  var navContainer = document.querySelector('.nav-container')
-  var navToggle1 = document.querySelector('#nav-toggle-1')
-  var navToggle2 = document.querySelector('#nav-toggle-2')
-  var isNavOpen = window.localStorage && window.localStorage.getItem('sidebar') === 'open'
-  if (navToggle1) {
-    navToggle1.addEventListener('click', showNav)
-  }
-  if (navToggle2) {
-    navToggle2.addEventListener('click', showNav)
-  }
-  var menuPanel
-  if (navContainer) {
-    navContainer.addEventListener('click', trapEvent)
-    menuPanel = navContainer.querySelector('[data-panel=menu]')
-  }
-  if (!menuPanel) return
-  var nav = navContainer.querySelector('.nav')
+rocket('ol-nav-resize', {
+  mode: 'light',
+  props: ({ number }) => ({
+    minWidth: number.min(100).default(250),
+    maxWidth: number.min(200).default(600),
+  }),
+  manifest: {
+    events: [
+      {
+        name: 'nav-width-change',
+        kind: 'custom-event',
+        bubbles: true,
+        composed: true,
+        description: 'Emitted while dragging or releasing the sidebar resize handle with { width, commit }.',
+      },
+    ],
+  },
+  onFirstRender({ host, props, cleanup }) {
+    const getCurrentWidth = () => {
+      const parsed = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-width'))
+      return clampNavWidth(Number.isFinite(parsed) ? parsed : props.minWidth, props.minWidth, props.maxWidth)
+    }
 
-  var currentPageItem = menuPanel.querySelector('.is-current-page')
-  var originalPageItem = currentPageItem
-  if (currentPageItem) {
-    activateCurrentPath(currentPageItem)
-    scrollItemToMidpoint(menuPanel, currentPageItem.querySelector('.nav-link'))
-  } else {
-    menuPanel.scrollTop = 0
-  }
+    let dragging = false
+    let lastWidth = getCurrentWidth()
+    host.setAttribute('aria-valuenow', String(lastWidth))
 
-  var currentActivePageItem = menuPanel.querySelector('.nav-item.is-current-page.is-active')
-  if (currentActivePageItem && currentActivePageItem.querySelector('.nav-item-toggle')) {
-    currentActivePageItem.querySelector('.nav-link').addEventListener('click', function (e) {
-      currentActivePageItem.querySelector('.nav-item-toggle').click()
-      e.preventDefault()
-      return false
+    const emit = (width, commit) => {
+      host.setAttribute('aria-valuenow', String(width))
+      host.dispatchEvent(
+        new CustomEvent('nav-width-change', {
+          detail: { width, commit },
+          bubbles: true,
+          composed: true,
+        })
+      )
+    }
+
+    const onPointerMove = (evt) => {
+      if (!dragging) return
+      lastWidth = clampNavWidth(evt.clientX, props.minWidth, props.maxWidth)
+      emit(lastWidth, false)
+    }
+
+    const stopDragging = (evt) => {
+      if (!dragging) return
+      dragging = false
+      if (evt && typeof host.releasePointerCapture === 'function' && host.hasPointerCapture?.(evt.pointerId)) {
+        host.releasePointerCapture(evt.pointerId)
+      }
+      emit(lastWidth, true)
+    }
+
+    const onPointerDown = (evt) => {
+      if (evt.button !== 0) return
+      dragging = true
+      lastWidth = clampNavWidth(evt.clientX, props.minWidth, props.maxWidth)
+      if (typeof host.setPointerCapture === 'function') {
+        host.setPointerCapture(evt.pointerId)
+      }
+      evt.preventDefault()
+    }
+
+    const onKeyDown = (evt) => {
+      const step = evt.shiftKey ? 40 : 16
+      let next = null
+      if (evt.key === 'ArrowRight' || evt.key === 'ArrowUp') {
+        next = clampNavWidth(getCurrentWidth() + step, props.minWidth, props.maxWidth)
+      } else if (evt.key === 'ArrowLeft' || evt.key === 'ArrowDown') {
+        next = clampNavWidth(getCurrentWidth() - step, props.minWidth, props.maxWidth)
+      } else if (evt.key === 'Home') {
+        next = props.minWidth
+      } else if (evt.key === 'End') {
+        next = props.maxWidth
+      }
+      if (next === null) return
+      evt.preventDefault()
+      lastWidth = next
+      emit(next, true)
+    }
+
+    host.addEventListener('pointerdown', onPointerDown)
+    host.addEventListener('pointermove', onPointerMove)
+    host.addEventListener('pointerup', stopDragging)
+    host.addEventListener('pointercancel', stopDragging)
+    host.addEventListener('keydown', onKeyDown)
+
+    cleanup(() => {
+      host.removeEventListener('pointerdown', onPointerDown)
+      host.removeEventListener('pointermove', onPointerMove)
+      host.removeEventListener('pointerup', stopDragging)
+      host.removeEventListener('pointercancel', stopDragging)
+      host.removeEventListener('keydown', onKeyDown)
     })
-  }
+  },
+})
 
-  find(menuPanel, '.nav-item-toggle').forEach(function (btn) {
-    var li = btn.parentElement
-    btn.addEventListener('click', toggleActive.bind(li))
-    var navItemSpan = findNextElement(btn, '.nav-text')
-    if (navItemSpan) {
-      navItemSpan.style.cursor = 'pointer'
-      navItemSpan.addEventListener('click', toggleActive.bind(li))
+rocket('ol-nav-tree', {
+  mode: 'light',
+  onFirstRender({ host, action, cleanup }) {
+    const menuPanel = host.closest('[data-panel=menu]')
+    const nav = host.closest('.nav')
+    if (!menuPanel || !nav) return
+
+    let currentPageItem = host.querySelector('.is-current-page')
+    const originalPageItem = currentPageItem
+
+    const syncExpandedAttributes = () => {
+      for (const btn of host.querySelectorAll('.nav-item-toggle')) {
+        const expanded = Boolean(btn.parentElement?.classList.contains('is-active'))
+        btn.setAttribute('aria-expanded', String(expanded))
+      }
     }
-  })
 
-  document.querySelector('#nav-collapse-toggle').addEventListener('click', function () {
-    if (isNavOpen) {
-      document.body.classList.add('nav-sm')
+    const activateCurrentPath = (navItem) => {
+      let ancestor = navItem.parentElement
+      while (ancestor && ancestor !== host && !ancestor.classList.contains('nav-menu')) {
+        if (ancestor.tagName === 'LI' && ancestor.classList.contains('nav-item')) {
+          ancestor.classList.add('is-active', 'is-current-path')
+        }
+        ancestor = ancestor.parentElement
+      }
+      navItem.classList.add('is-active')
+    }
+
+    action('toggleItem', ({ el }) => {
+      const li = el?.parentElement
+      if (!li) return
+      const expanded = li.classList.toggle('is-active')
+      const btn = li.querySelector(':scope > .nav-item-toggle')
+      if (btn) btn.setAttribute('aria-expanded', String(expanded))
+      if (expanded) {
+        const padding = Number.parseFloat(window.getComputedStyle(li).marginTop) || 0
+        const rect = li.getBoundingClientRect()
+        const menuPanelRect = menuPanel.getBoundingClientRect()
+        const overflowY = Math.round(rect.bottom - menuPanelRect.top - menuPanelRect.height + padding)
+        if (overflowY > 0) {
+          menuPanel.scrollTop += Math.min(Math.round(rect.top - menuPanelRect.top - padding), overflowY)
+        }
+      }
+    })
+
+    const scrollItemToMidpoint = (el) => {
+      if (!el) return
+      const rect = menuPanel.getBoundingClientRect()
+      let effectiveHeight = rect.height
+      const navStyle = window.getComputedStyle(nav)
+      if (navStyle.position === 'sticky') {
+        effectiveHeight -= rect.top - Number.parseFloat(navStyle.top)
+      }
+      menuPanel.scrollTop = Math.max(0, (el.getBoundingClientRect().height - effectiveHeight) * 0.5 + el.offsetTop)
+    }
+
+    if (currentPageItem) {
+      activateCurrentPath(currentPageItem)
+      scrollItemToMidpoint(currentPageItem.querySelector('.nav-link'))
     } else {
-      document.body.classList.remove('nav-sm')
+      menuPanel.scrollTop = 0
     }
-    window.localStorage && window.localStorage.setItem('sidebar', !isNavOpen ? 'open' : 'close')
-    isNavOpen = !isNavOpen
-  })
+    syncExpandedAttributes()
 
-  function onHashChange() {
-    var navLink
-    var hash = window.location.hash
-    if (hash) {
-      if (hash.indexOf('%')) hash = decodeURIComponent(hash)
-      navLink = menuPanel.querySelector('.nav-link[href="' + hash + '"]')
-      if (!navLink) {
-        var targetNode = document.getElementById(hash.slice(1))
-        if (targetNode) {
-          var current = targetNode
-          var ceiling = document.querySelector('article.doc')
-          while ((current = current.parentNode) && current !== ceiling) {
-            var id = current.id
-            // NOTE: look for section heading
-            if (!id && (id = SECT_CLASS_RX.test(current.className))) id = (current.firstElementChild || {}).id
-            if (id && (navLink = menuPanel.querySelector('.nav-link[href="#' + id + '"]'))) break
+    const currentActivePageItem = host.querySelector('.nav-item.is-current-page.is-active')
+    const currentToggle = currentActivePageItem?.querySelector('.nav-item-toggle')
+    const currentLink = currentActivePageItem?.querySelector('.nav-link')
+    const onCurrentLinkClick = (evt) => {
+      currentToggle.click()
+      evt.preventDefault()
+    }
+    if (currentToggle && currentLink) {
+      currentLink.addEventListener('click', onCurrentLinkClick)
+      cleanup(() => currentLink.removeEventListener('click', onCurrentLinkClick))
+    }
+
+    const onHashChange = () => {
+      let navLink = null
+      let hash = window.location.hash
+      if (hash) {
+        if (hash.includes('%')) {
+          try {
+            hash = decodeURIComponent(hash)
+          } catch {
+            // Keep raw hash if malformed percent encoding
+          }
+        }
+        for (const candidate of host.querySelectorAll('.nav-link[href^="#"]')) {
+          if (candidate.getAttribute('href') === hash) {
+            navLink = candidate
+            break
+          }
+        }
+        if (!navLink) {
+          const targetNode = document.getElementById(hash.slice(1))
+          if (targetNode) {
+            let current = targetNode
+            const ceiling = document.querySelector('article.doc')
+            while ((current = current.parentNode) && current !== ceiling && current instanceof Element) {
+              let id = current.id
+              if (!id && SECT_CLASS_RX.test(current.className)) {
+                id = current.firstElementChild?.id || ''
+              }
+              if (id) {
+                const candidate = host.querySelector(`.nav-link[href="#${CSS.escape(id)}"]`)
+                if (candidate) {
+                  navLink = candidate
+                  break
+                }
+              }
+            }
           }
         }
       }
-    }
-    var navItem
-    if (navLink) {
-      navItem = navLink.parentNode
-    } else if (originalPageItem) {
-      navLink = (navItem = originalPageItem).querySelector('.nav-link')
-    } else {
-      return
-    }
-    if (navItem === currentPageItem) return
-    find(menuPanel, '.nav-item.is-active').forEach(function (el) {
-      el.classList.remove('is-active', 'is-current-path', 'is-current-page')
-    })
-    navItem.classList.add('is-current-page')
-    currentPageItem = navItem
-    activateCurrentPath(navItem)
-    scrollItemToMidpoint(menuPanel, navLink)
-  }
 
-  if (menuPanel.querySelector('.nav-link[href^="#"]')) {
-    if (window.location.hash) onHashChange()
-    window.addEventListener('hashchange', onHashChange)
-  }
-
-  function activateCurrentPath(navItem) {
-    var ancestorClasses
-    var ancestor = navItem.parentNode
-    while (!(ancestorClasses = ancestor.classList).contains('nav-menu')) {
-      if (ancestor.tagName === 'LI' && ancestorClasses.contains('nav-item')) {
-        ancestorClasses.add('is-active', 'is-current-path')
+      let navItem = null
+      if (navLink) {
+        navItem = navLink.parentElement
+      } else if (originalPageItem) {
+        navItem = originalPageItem
+        navLink = originalPageItem.querySelector('.nav-link')
+      } else {
+        return
       }
-      ancestor = ancestor.parentNode
+
+      if (!navItem || navItem === currentPageItem) return
+      for (const el of host.querySelectorAll('.nav-item.is-active')) {
+        el.classList.remove('is-active', 'is-current-path', 'is-current-page')
+      }
+      navItem.classList.add('is-current-page')
+      currentPageItem = navItem
+      activateCurrentPath(navItem)
+      syncExpandedAttributes()
+      scrollItemToMidpoint(navLink)
     }
-    navItem.classList.add('is-active')
-  }
 
-  function toggleActive() {
-    if (this.classList.toggle('is-active')) {
-      var padding = parseFloat(window.getComputedStyle(this).marginTop)
-      var rect = this.getBoundingClientRect()
-      var menuPanelRect = menuPanel.getBoundingClientRect()
-      var overflowY = (rect.bottom - menuPanelRect.top - menuPanelRect.height + padding).toFixed()
-      if (overflowY > 0) menuPanel.scrollTop += Math.min((rect.top - menuPanelRect.top - padding).toFixed(), overflowY)
+    if (host.querySelector('.nav-link[href^="#"]')) {
+      if (window.location.hash) onHashChange()
+      window.addEventListener('hashchange', onHashChange)
+      cleanup(() => window.removeEventListener('hashchange', onHashChange))
     }
-  }
-
-  function showNav(e) {
-    if (navToggle1.classList.contains('is-active')) return hideNav(e)
-    if (navToggle2.classList.contains('is-active')) return hideNav(e)
-    trapEvent(e)
-    var html = document.documentElement
-    html.classList.add('is-clipped--nav')
-    navToggle1.classList.add('is-active')
-    navToggle2.classList.add('is-active')
-    navContainer.classList.add('is-active')
-    var bounds = nav.getBoundingClientRect()
-    var expectedHeight = window.innerHeight - Math.round(bounds.top)
-    if (Math.round(bounds.height) !== expectedHeight) nav.style.height = expectedHeight + 'px'
-    html.addEventListener('click', hideNav)
-  }
-
-  function hideNav(e) {
-    trapEvent(e)
-    var html = document.documentElement
-    html.classList.remove('is-clipped--nav')
-    navToggle1.classList.remove('is-active')
-    navToggle2.classList.remove('is-active')
-    navContainer.classList.remove('is-active')
-    html.removeEventListener('click', hideNav)
-  }
-
-  function trapEvent(e) {
-    e.stopPropagation()
-  }
-
-  function scrollItemToMidpoint(panel, el) {
-    var rect = panel.getBoundingClientRect()
-    var effectiveHeight = rect.height
-    var navStyle = window.getComputedStyle(nav)
-    if (navStyle.position === 'sticky') effectiveHeight -= rect.top - parseFloat(navStyle.top)
-    panel.scrollTop = Math.max(0, (el.getBoundingClientRect().height - effectiveHeight) * 0.5 + el.offsetTop)
-  }
-
-  function find(from, selector) {
-    return [].slice.call(from.querySelectorAll(selector))
-  }
-
-  function findNextElement(from, selector) {
-    var el = from.nextElementSibling
-    return el && selector ? el[el.matches ? 'matches' : 'msMatchesSelector'](selector) && el : el
-  }
-
-  // Navbar width
-  function setNavbarWidth(width) {
-    document.documentElement.style.setProperty('--nav-width', `${width}px`)
-    window.localStorage && window.localStorage.setItem('nav-width', `${width}`)
-  }
-  document.querySelector('.nav-resize').addEventListener('mousedown', (_event) => {
-    document.addEventListener('mousemove', resize, false)
-    document.addEventListener(
-      'mouseup',
-      () => {
-        document.removeEventListener('mousemove', resize, false)
-      },
-      false
-    )
-  })
-  function resize(e) {
-    let value = Math.max(250, e.x)
-    value = Math.min(600, value)
-    setNavbarWidth(value)
-  }
-})()
+  },
+})

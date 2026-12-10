@@ -1,46 +1,62 @@
-/*
- * Copyright 2021 the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the 'License');
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an 'AS IS' BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-;(function () {
-  'use strict'
+import { buildVersionedUrl } from './lib/ui-helpers.js'
+import { rocket } from './vendor/datastar-rocket.min.js'
 
-  activateCopyUrl(document.getElementById('copy-url'))
+rocket('ol-copy-url', {
+  mode: 'light',
+  props: ({ string, number }) => ({
+    url: string.trim,
+    resetMs: number.min(100).default(1500),
+  }),
+  manifest: {
+    events: [
+      {
+        name: 'url-copied',
+        kind: 'custom-event',
+        bubbles: true,
+        composed: true,
+        description: 'Dispatched after copying the versioned URL with { url }.',
+      },
+      {
+        name: 'url-copy-error',
+        kind: 'custom-event',
+        bubbles: true,
+        composed: true,
+        description: 'Dispatched if clipboard write fails with { error }.',
+      },
+    ],
+  },
+  setup({ $$, props, action, cleanup, host }) {
+    $$.copied = false
+    let timerId = 0
 
-  function activateCopyUrl(copyUrl) {
-    if (!copyUrl) return
-
-    copyUrl.addEventListener('click', function (_event) {
-      const hash = _hash(window)
-      const versionedUrl = document.querySelector('meta[name="versioned-url"]')?.content + hash
-      window.navigator.clipboard.writeText(versionedUrl)
-      this.classList.add('copied')
-      setTimeout(() => {
-        this.classList.remove('copied')
-      }, 1500)
+    action('copy', async () => {
+      const targetUrl = buildVersionedUrl(props.url, window.location.hash)
+      if (!targetUrl || !window.navigator?.clipboard) return
+      try {
+        await window.navigator.clipboard.writeText(targetUrl)
+        $$.copied = true
+        host.dispatchEvent(
+          new CustomEvent('url-copied', {
+            detail: { url: targetUrl },
+            bubbles: true,
+            composed: true,
+          })
+        )
+        clearTimeout(timerId)
+        timerId = window.setTimeout(() => {
+          $$.copied = false
+        }, props.resetMs)
+      } catch (error) {
+        host.dispatchEvent(
+          new CustomEvent('url-copy-error', {
+            detail: { error },
+            bubbles: true,
+            composed: true,
+          })
+        )
+      }
     })
-  }
 
-  function _hash(window) {
-    const hash = window.location.hash
-    return isValidHash(hash) ? hash : ''
-  }
-
-  // ensure malicious user cannot inject code via URL hash
-  function isValidHash(hash) {
-    if (!hash || typeof hash !== 'string') return false
-    const isHashRegex = /^#[-.\w]+$/
-    return isHashRegex.test(hash)
-  }
-})()
+    cleanup(() => clearTimeout(timerId))
+  },
+})

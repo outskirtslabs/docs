@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 
-const { nextActiveResultIndex, isNewTabEnter } = require('../src/js/09-search-hotkey')
+const { nextActiveResultIndex, isNewTabEnter } = require('../src/js/lib/pagefind-core')
 
 test('ArrowDown selects first result when nothing is active', () => {
   assert.equal(nextActiveResultIndex(-1, 3, 1), 0)

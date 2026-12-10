@@ -1,161 +1,189 @@
 {{#with (versionTree site.components @root.page) as |switcherProjects|}}
-<dialog
-  class="version-modal"
-  id="modal-versions"
-  closedby="any"
-  aria-label="Switch project or version"
-  data-pagefind-ignore="all"
-  data-current-component="{{@root.page.component.name}}"
-  data-current-title="{{@root.page.component.title}}"
-  data-current-version="{{@root.page.componentVersion.displayVersion}}"
-  data-mobile-tab="versions"
+<ol-version-switcher
+  current-component="{{@root.page.component.name}}"
+  current-version="{{@root.page.componentVersion.displayVersion}}"
+  data-attr:open="$_versionSwitcherOpen"
+  data-on:switcher-close="$_versionSwitcherOpen = false"
 >
-  <div class="vm-dialog">
-    <div class="vm-header">
-      <svg class="vm-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="8" />
-        <path d="m21 21-4.3-4.3" />
-      </svg>
-      <input
-        class="vm-filter-input"
-        id="vm-filter"
-        type="search"
-        placeholder="Filter projects or versions..."
-        autocomplete="off"
-        spellcheck="false"
-        aria-label="Filter projects or versions"
-      />
-    </div>
-
-    <div class="vm-mobile-tabs" role="group" aria-label="Switch view">
-      <button
-        type="button"
-        id="vm-tab-versions"
-        class="vm-mobile-tab is-active"
-        data-vm-tab="versions"
-        aria-pressed="true"
-      >
-        <span id="vm-mobile-proj-label">{{#each switcherProjects}}{{#if ./isFocused}}{{./title}}{{/if}}{{/each}}</span>
-      </button>
-      <button
-        type="button"
-        id="vm-tab-projects"
-        class="vm-mobile-tab"
-        data-vm-tab="projects"
-        aria-pressed="false"
-      >
-        <span>Projects</span>
-      </button>
-    </div>
-
-    <div class="vm-panes">
-      <div class="vm-pane vm-pane-left" id="vm-pane-projects" aria-label="Projects">
-        <div class="vm-pane-head">
-          <span>Projects</span>
-        </div>
-        <div class="vm-pane-scroll" tabindex="-1">
-          <ul class="vm-proj-list" role="listbox" aria-label="Projects">
-            {{#each switcherProjects}}
-            <li
-              class="vm-proj-item"
-              role="none"
-              data-vm-proj-item="{{./name}}"
-              data-search-title="{{./title}}"
-              data-search-versions="{{./allVersionsText}}"
-            >
-              <button
-                type="button"
-                role="option"
-                class="vm-proj-btn{{#if ./isFocused}} is-focused{{/if}}"
-                data-vm-proj="{{./name}}"
-                data-vm-proj-title="{{./title}}"
-                aria-selected="{{#if ./isFocused}}true{{else}}false{{/if}}"
-                tabindex="{{#if ./isFocused}}0{{else}}-1{{/if}}"
-              >
-                <span class="vm-proj-name">
-                  {{~#if ./isCurrent}}<span class="vm-cur-dot" aria-hidden="true"></span>{{/if~}}
-                  <span class="vm-proj-title">{{./title}}</span>
-                </span>
-                {{~#if ./latestLabel}}
-                <span class="vm-ver-badge{{#if ./latestIsDev}} is-dev{{/if}}">{{./latestLabel}}</span>
-                {{~/if}}
-              </button>
-            </li>
-            {{/each}}
-          </ul>
-          <p class="vm-empty" id="vm-proj-empty" hidden>No matching projects.</p>
-        </div>
+  <dialog
+    class="version-modal"
+    id="modal-versions"
+    closedby="any"
+    aria-label="Switch project or version"
+    data-pagefind-ignore="all"
+    data-mobile-tab="versions"
+    data-ref:dialog
+    data-attr:data-mobile-tab="$$mobileTab"
+  >
+    <div class="vm-dialog">
+      <div class="vm-header">
+        <svg class="vm-search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          class="vm-filter-input"
+          id="vm-filter"
+          type="search"
+          placeholder="Filter projects or versions..."
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Filter projects or versions"
+          data-ref:filter
+          data-bind:query
+          data-on:keydown="@filterKeydown(evt)"
+        />
       </div>
 
-      <div class="vm-pane vm-pane-right" id="vm-pane-versions" aria-label="Versions">
-        <div class="vm-pane-head">
-          <span id="vm-right-title">{{#each switcherProjects}}{{#if ./isFocused}}{{./title}}{{/if}}{{/each}}</span>
-        </div>
-        <div class="vm-pane-scroll" tabindex="-1">
-          {{#each switcherProjects}}
-          <div
-            class="vm-ver-panel"
-            data-vm-panel="{{./name}}"
-            data-search-title="{{./title}}"
-            {{#unless ./isFocused}}hidden{{/unless}}
-          >
-            {{~#if (notEmpty ./pinned)}}
-            <div class="vm-pinned-pair{{#if ./hasSinglePinned}} is-single{{/if}}" data-vm-pinned-group>
-              {{#each ./pinned}}
-              <a
-                class="vm-pin-card{{#if ./isCurrent}} is-current{{/if}}"
-                href="{{{relativize ./url}}}"
-                data-vm-version="{{./displayVersion}}"
-                data-vm-kind="pinned"
-                {{#if ./isCurrent}}aria-current="page"{{/if}}
-              >
-                <span class="vm-pin-top">
-                  <span class="vm-pin-val">
-                    <span>{{./displayVersion}}</span>
-                    <span class="vm-badge vm-badge-{{./kind}}">{{./badge}}</span>
-                  </span>
-                  {{~#if ./isCurrent}}<span class="vm-check" aria-hidden="true">&#10003;</span>{{/if}}
-                </span>
-                <span class="vm-pin-sub">{{./subtitle}}</span>
-              </a>
-              {{/each}}
-            </div>
-            {{~/if}}
+      <div class="vm-mobile-tabs" role="group" aria-label="Switch view">
+        <button
+          type="button"
+          id="vm-tab-versions"
+          class="vm-mobile-tab is-active"
+          data-vm-tab="versions"
+          aria-pressed="true"
+          data-class:is-active="$$mobileTab === 'versions'"
+          data-attr:aria-pressed="String($$mobileTab === 'versions')"
+          data-on:click="@selectTab('versions')"
+          data-on:keydown="@tabKeydown(evt, 'versions')"
+        >
+          <span id="vm-mobile-proj-label" data-text="$$focusedTitle">{{#each switcherProjects}}{{#if ./isFocused}}{{./title}}{{/if}}{{/each}}</span>
+        </button>
+        <button
+          type="button"
+          id="vm-tab-projects"
+          class="vm-mobile-tab"
+          data-vm-tab="projects"
+          aria-pressed="false"
+          data-class:is-active="$$mobileTab === 'projects'"
+          data-attr:aria-pressed="String($$mobileTab === 'projects')"
+          data-on:click="@selectTab('projects')"
+          data-on:keydown="@tabKeydown(evt, 'projects')"
+        >
+          <span>Projects</span>
+        </button>
+      </div>
 
-            {{~#if (notEmpty ./older)}}
-            <div class="vm-older-section" data-vm-older-group>
-              <div class="vm-older-label">Older releases</div>
-              <div class="vm-older-grid">
-                {{#each ./older}}
+      <div class="vm-panes">
+        <div
+          class="vm-pane vm-pane-left"
+          id="vm-pane-projects"
+          aria-label="Projects"
+          data-on:keydown="@leftKeydown(evt)"
+        >
+          <div class="vm-pane-head">
+            <span>Projects</span>
+          </div>
+          <div class="vm-pane-scroll" tabindex="-1">
+            <ul class="vm-proj-list" role="listbox" aria-label="Projects">
+              {{#each switcherProjects}}
+              <li
+                class="vm-proj-item"
+                role="none"
+                data-vm-proj-item="{{./name}}"
+                data-search-title="{{./title}}"
+                data-search-versions="{{./allVersionsText}}"
+              >
+                <button
+                  type="button"
+                  role="option"
+                  class="vm-proj-btn{{#if ./isFocused}} is-focused{{/if}}"
+                  data-vm-proj="{{./name}}"
+                  data-vm-proj-title="{{./title}}"
+                  aria-selected="{{#if ./isFocused}}true{{else}}false{{/if}}"
+                  tabindex="{{#if ./isFocused}}0{{else}}-1{{/if}}"
+                  data-on:click="@selectProject(el.dataset.vmProj)"
+                >
+                  <span class="vm-proj-name">
+                    {{~#if ./isCurrent}}<span class="vm-cur-dot" aria-hidden="true"></span>{{/if~}}
+                    <span class="vm-proj-title">{{./title}}</span>
+                  </span>
+                  {{~#if ./latestLabel}}
+                  <span class="vm-ver-badge{{#if ./latestIsDev}} is-dev{{/if}}">{{./latestLabel}}</span>
+                  {{~/if}}
+                </button>
+              </li>
+              {{/each}}
+            </ul>
+            <p class="vm-empty" id="vm-proj-empty" hidden data-attr:hidden="!$$noProjects">No matching projects.</p>
+          </div>
+        </div>
+
+        <div
+          class="vm-pane vm-pane-right"
+          id="vm-pane-versions"
+          aria-label="Versions"
+          data-on:keydown="@rightKeydown(evt)"
+        >
+          <div class="vm-pane-head">
+            <span id="vm-right-title" data-text="$$focusedTitle">{{#each switcherProjects}}{{#if ./isFocused}}{{./title}}{{/if}}{{/each}}</span>
+          </div>
+          <div class="vm-pane-scroll" tabindex="-1">
+            {{#each switcherProjects}}
+            <div
+              class="vm-ver-panel"
+              data-vm-panel="{{./name}}"
+              data-search-title="{{./title}}"
+              {{#unless ./isFocused}}hidden{{/unless}}
+            >
+              {{~#if (notEmpty ./pinned)}}
+              <div class="vm-pinned-pair{{#if ./hasSinglePinned}} is-single{{/if}}" data-vm-pinned-group>
+                {{#each ./pinned}}
                 <a
-                  class="vm-older-tile{{#if ./isCurrent}} is-current{{/if}}"
+                  class="vm-pin-card{{#if ./isCurrent}} is-current{{/if}}"
                   href="{{{relativize ./url}}}"
                   data-vm-version="{{./displayVersion}}"
-                  data-vm-kind="older"
+                  data-vm-kind="pinned"
                   {{#if ./isCurrent}}aria-current="page"{{/if}}
-                >{{./displayVersion}}</a>
+                >
+                  <span class="vm-pin-top">
+                    <span class="vm-pin-val">
+                      <span>{{./displayVersion}}</span>
+                      <span class="vm-badge vm-badge-{{./kind}}">{{./badge}}</span>
+                    </span>
+                    {{~#if ./isCurrent}}<span class="vm-check" aria-hidden="true">&#10003;</span>{{/if}}
+                  </span>
+                  <span class="vm-pin-sub">{{./subtitle}}</span>
+                </a>
                 {{/each}}
               </div>
+              {{~/if}}
+
+              {{~#if (notEmpty ./older)}}
+              <div class="vm-older-section" data-vm-older-group>
+                <div class="vm-older-label">Older releases</div>
+                <div class="vm-older-grid">
+                  {{#each ./older}}
+                  <a
+                    class="vm-older-tile{{#if ./isCurrent}} is-current{{/if}}"
+                    href="{{{relativize ./url}}}"
+                    data-vm-version="{{./displayVersion}}"
+                    data-vm-kind="older"
+                    {{#if ./isCurrent}}aria-current="page"{{/if}}
+                  >{{./displayVersion}}</a>
+                  {{/each}}
+                </div>
+              </div>
+              {{~/if}}
             </div>
-            {{~/if}}
+            {{/each}}
+            <p class="vm-empty" id="vm-ver-empty" hidden data-attr:hidden="!$$noVersions">No matching versions.</p>
           </div>
-          {{/each}}
-          <p class="vm-empty" id="vm-ver-empty" hidden>No matching versions.</p>
         </div>
       </div>
-    </div>
 
-    <div class="vm-footer">
-      <span>Viewing <strong>{{@root.page.component.title}} {{@root.page.componentVersion.displayVersion}}</strong></span>
-      <span class="vm-footer-hint"><kbd>↑↓←→</kbd> nav · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</span>
-    </div>
+      <div class="vm-footer">
+        <span>Viewing <strong>{{@root.page.component.title}} {{@root.page.componentVersion.displayVersion}}</strong></span>
+        <span class="vm-footer-hint"><kbd>↑↓←→</kbd> nav · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</span>
+      </div>
 
-    <button type="button" class="vm-close-btn" aria-label="Close version switcher">
-      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true">
-        <line x1="200" y1="56" x2="56" y2="200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"></line>
-        <line x1="200" y1="200" x2="56" y2="56" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"></line>
-      </svg>
-    </button>
-  </div>
-</dialog>
+      <button type="button" class="vm-close-btn" aria-label="Close version switcher" data-on:click="@close()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true">
+          <line x1="200" y1="56" x2="56" y2="200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"></line>
+          <line x1="200" y1="200" x2="56" y2="56" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"></line>
+        </svg>
+      </button>
+    </div>
+  </dialog>
+</ol-version-switcher>
 {{/with}}

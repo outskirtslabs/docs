@@ -1,331 +1,414 @@
-/* global MutationObserver, Event */
-'use strict'
+import {
+  collectSearchHits,
+  escapeRegExp,
+  filterHitsByCurrentVersion,
+  getComponentHeaderText,
+  isNewTabEnter,
+  nextActiveResultIndex,
+  resolveModuleUrl,
+  sortHits,
+  tokenizeQuery,
+} from './lib/pagefind-core.js'
+import { rocket } from './vendor/datastar-rocket.min.js'
 
-function nextActiveResultIndex(currentIndex, itemCount, step) {
-  if (!itemCount || itemCount < 1) return -1
-  if (step > 0) {
-    if (currentIndex < 0 || currentIndex >= itemCount) return 0
-    return (currentIndex + 1) % itemCount
+const ACTIVE_RESULT_CLASS = 'search-result-document-hit--active'
+const RESULT_LIMIT = 25
+
+function appendHighlightedText(doc, target, text, terms) {
+  const source = String(text || '')
+  if (!source) return
+
+  const uniqueTerms = Array.from(new Set((terms || []).map((term) => String(term || '').trim()).filter(Boolean)))
+  if (!uniqueTerms.length) {
+    target.appendChild(doc.createTextNode(source))
+    return
   }
-  if (step < 0) {
-    if (currentIndex < 0 || currentIndex >= itemCount) return itemCount - 1
-    return (currentIndex - 1 + itemCount) % itemCount
+
+  uniqueTerms.sort((a, b) => b.length - a.length)
+  const pattern = uniqueTerms.map(escapeRegExp).join('|')
+  if (!pattern) {
+    target.appendChild(doc.createTextNode(source))
+    return
   }
-  return currentIndex >= 0 && currentIndex < itemCount ? currentIndex : -1
+
+  const regex = new RegExp(`(${pattern})`, 'ig')
+  let lastIndex = 0
+  let match
+
+  while ((match = regex.exec(source)) !== null) {
+    if (match.index > lastIndex) {
+      target.appendChild(doc.createTextNode(source.slice(lastIndex, match.index)))
+    }
+    const mark = doc.createElement('span')
+    mark.classList.add('search-result-highlight')
+    mark.textContent = match[0]
+    target.appendChild(mark)
+    lastIndex = match.index + match[0].length
+  }
+
+  if (lastIndex < source.length) {
+    target.appendChild(doc.createTextNode(source.slice(lastIndex)))
+  }
 }
 
-function isNewTabEnter(e) {
-  return Boolean(e && e.key === 'Enter' && (e.ctrlKey || e.metaKey))
-}
-
-function isEditableTarget(target) {
-  var tag = ((target && target.tagName) || '').toLowerCase()
-  return tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(target && target.isContentEditable)
-}
-
-function initSearchHotkey(options) {
-  var opts = options || {}
-  var doc = opts.document || (typeof document !== 'undefined' ? document : null)
-  var win = opts.window || (typeof window !== 'undefined' ? window : null)
-  var MutationObserverCtor = opts.MutationObserver || (typeof MutationObserver !== 'undefined' ? MutationObserver : null)
-  var EventCtor = opts.Event || (typeof Event !== 'undefined' ? Event : null)
-
-  if (!doc || !win) return
-
-  var modal = doc.getElementById('search-modal')
-  var triggers = [].slice.call(doc.querySelectorAll('.search-trigger'))
-  var closeButtons = [].slice.call(doc.querySelectorAll('.search-modal-close'))
-  var modalHeader = doc.getElementById('search-modal-header')
-  var modalBody = doc.getElementById('search-modal-body')
-  var modalCount = doc.getElementById('search-modal-count')
-  var modalPlaceholder = doc.getElementById('search-modal-placeholder')
-  var modalPlaceholderTitle = doc.getElementById('search-modal-placeholder-title')
-  var modalPlaceholderHint = doc.getElementById('search-modal-placeholder-hint')
-  var searchInput = doc.getElementById('search-input')
-  var activeResultClass = 'search-result-document-hit--active'
-  var activeResultIndex = -1
-
-  if (!modal || !modalBody || !searchInput || !triggers.length) return
-
-  function isModalOpen() {
-    return Boolean(modal.open)
-  }
-
-  function getDropdown(dropdown) {
-    return dropdown || modalBody.querySelector('.search-result-dropdown-menu')
-  }
-
-  function getResultHitElements(dropdown) {
-    var currentDropdown = getDropdown(dropdown)
-    if (!currentDropdown) return []
-    var hits = [].slice.call(currentDropdown.querySelectorAll('.search-result-document-hit'))
-    if (hits.length) return hits
-    return [].slice.call(currentDropdown.querySelectorAll('li'))
-  }
-
-  function clearActiveResultClass(dropdown) {
-    var currentDropdown = getDropdown(dropdown)
-    if (!currentDropdown) return
-
-    var activeHits = [].slice.call(currentDropdown.querySelectorAll('.' + activeResultClass))
-    activeHits.forEach(function (hit) {
-      hit.classList.remove(activeResultClass)
-      if (typeof hit.removeAttribute === 'function') {
-        hit.removeAttribute('aria-selected')
+function appendSafeExcerptNodes(doc, target, node) {
+  for (const child of Array.from(node.childNodes)) {
+    if (child.nodeType === 3) {
+      target.appendChild(doc.createTextNode(child.textContent || ''))
+    } else if (child.nodeType === 1) {
+      if (child.tagName === 'MARK') {
+        const span = doc.createElement('span')
+        span.classList.add('search-result-highlight')
+        span.textContent = child.textContent || ''
+        target.appendChild(span)
+      } else {
+        appendSafeExcerptNodes(doc, target, child)
       }
-    })
+    }
   }
+}
 
-  function resetActiveResult(dropdown) {
-    activeResultIndex = -1
-    clearActiveResultClass(dropdown)
+function appendExcerpt(doc, target, excerptHtml) {
+  const html = String(excerptHtml || '')
+  if (!html) return
+  const parsed = new DOMParser().parseFromString(html, 'text/html')
+  appendSafeExcerptNodes(doc, target, parsed.body)
+}
+
+function createSearchResultItem(doc, hit, terms, index) {
+  const item = doc.createElement('div')
+  item.classList.add('search-result-item')
+
+  const title = doc.createElement('div')
+  title.classList.add('search-result-document-title')
+  appendHighlightedText(doc, title, hit.pageTitle, terms)
+
+  const documentHit = doc.createElement('div')
+  documentHit.classList.add('search-result-document-hit')
+  documentHit.id = `search-result-option-${index}`
+  documentHit.setAttribute('role', 'option')
+  documentHit.setAttribute('aria-selected', 'false')
+
+  const link = doc.createElement('a')
+  link.href = hit.url
+  if (hit.sectionTitle) {
+    const section = doc.createElement('div')
+    section.classList.add('search-result-section-title')
+    appendHighlightedText(doc, section, hit.sectionTitle, terms)
+    link.appendChild(section)
   }
+  appendExcerpt(doc, link, hit.excerpt)
+  documentHit.appendChild(link)
 
-  function setActiveResult(index, dropdown, shouldScroll) {
-    var hits = getResultHitElements(dropdown)
-    clearActiveResultClass(dropdown)
-    if (index < 0 || index >= hits.length) {
+  item.appendChild(title)
+  item.appendChild(documentHit)
+  item.addEventListener('mousedown', (evt) => evt.preventDefault())
+
+  return item
+}
+
+function renderSearchResults(doc, container, hits, terms) {
+  container.replaceChildren()
+  if (!hits.length) return
+
+  const dataset = doc.createElement('div')
+  dataset.classList.add('search-result-dataset')
+  let currentHeader = null
+
+  hits.forEach((hit, index) => {
+    const headerText = getComponentHeaderText(hit)
+    if (headerText && headerText !== currentHeader) {
+      const header = doc.createElement('div')
+      header.classList.add('search-result-component-header')
+      header.textContent = headerText
+      dataset.appendChild(header)
+      currentHeader = headerText
+    }
+    dataset.appendChild(createSearchResultItem(doc, hit, terms, index))
+  })
+
+  container.appendChild(dataset)
+}
+
+function attachBackdropFallback(dialog, onClose, cleanup) {
+  if (typeof window.HTMLDialogElement === 'undefined' || 'closedBy' in window.HTMLDialogElement.prototype) {
+    return
+  }
+  let pressedOutside = false
+  const isOutside = (evt) => {
+    const rect = dialog.getBoundingClientRect()
+    return evt.clientX < rect.left || evt.clientX > rect.right || evt.clientY < rect.top || evt.clientY > rect.bottom
+  }
+  const onPointerDown = (evt) => {
+    pressedOutside = isOutside(evt)
+  }
+  const onPointerUp = (evt) => {
+    const shouldClose = pressedOutside && isOutside(evt)
+    pressedOutside = false
+    if (shouldClose) onClose()
+  }
+  dialog.addEventListener('pointerdown', onPointerDown)
+  dialog.addEventListener('pointerup', onPointerUp)
+  cleanup(() => {
+    dialog.removeEventListener('pointerdown', onPointerDown)
+    dialog.removeEventListener('pointerup', onPointerUp)
+  })
+}
+
+rocket('ol-search-modal', {
+  mode: 'light',
+  props: ({ bool, string, number }) => ({
+    open: bool,
+    siteRoot: string.trim,
+    currentComponent: string.trim,
+    currentVersion: string.trim,
+    excerptLength: number.min(10).default(30),
+  }),
+  manifest: {
+    events: [
+      {
+        name: 'search-close',
+        kind: 'custom-event',
+        bubbles: true,
+        composed: true,
+        description: 'Dispatched when the search modal closes.',
+      },
+    ],
+  },
+  setup({ $$ }) {
+    $$.query = ''
+    $$.status = 'idle'
+    $$.searched = false
+    $$.resultCount = 0
+    $$.activeDescendant = ''
+
+    $$.countText = () => (String($$.query || '').trim() && $$.searched ? `${$$.resultCount} results` : '')
+    $$.showPlaceholder = () => {
+      const trimmed = String($$.query || '').trim()
+      if ($$.status === 'error') return true
+      if (!trimmed) return true
+      return $$.searched && $$.resultCount === 0
+    }
+    $$.placeholderTitle = () => {
+      if ($$.status === 'error') return 'Search unavailable'
+      const trimmed = String($$.query || '').trim()
+      if (!trimmed) {
+        return $$.status === 'loading' ? 'Loading search index...' : 'Start typing to search docs'
+      }
+      return `No results for "${trimmed}"`
+    }
+    $$.placeholderHint = () => {
+      if ($$.status === 'error') return 'Could not load the local search index.'
+      const trimmed = String($$.query || '').trim()
+      if (!trimmed) return 'Results appear as you type.'
+      return 'Try another keyword.'
+    }
+  },
+  onFirstRender({ host, refs, $$, props, observeProps, effect, action, cleanup }) {
+    const dialog = refs.dialog
+    const input = refs.input
+    const resultsContainer = refs.results
+    if (!dialog || !input || !resultsContainer) return
+
+    let pagefindPromise = null
+    let searchToken = 0
+    let activeResultIndex = -1
+
+    const getHitElements = () => Array.from(resultsContainer.querySelectorAll('.search-result-document-hit'))
+
+    const clearActiveResult = () => {
+      for (const hit of resultsContainer.querySelectorAll(`.${ACTIVE_RESULT_CLASS}`)) {
+        hit.classList.remove(ACTIVE_RESULT_CLASS)
+        hit.setAttribute('aria-selected', 'false')
+      }
+      $$.activeDescendant = ''
+    }
+
+    const resetActiveResult = () => {
       activeResultIndex = -1
-      return null
+      clearActiveResult()
     }
 
-    var hit = hits[index]
-    var link = hit.querySelector('a[href]')
-    activeResultIndex = index
-    hit.classList.add(activeResultClass)
-    if (typeof hit.setAttribute === 'function') {
+    const setActiveResult = (index, shouldScroll = true) => {
+      const hits = getHitElements()
+      clearActiveResult()
+      if (index < 0 || index >= hits.length) {
+        activeResultIndex = -1
+        return null
+      }
+      const hit = hits[index]
+      const link = hit.querySelector('a[href]')
+      activeResultIndex = index
+      hit.classList.add(ACTIVE_RESULT_CLASS)
       hit.setAttribute('aria-selected', 'true')
-    }
-
-    if (shouldScroll !== false && link && typeof link.scrollIntoView === 'function') {
-      link.scrollIntoView({ block: 'nearest' })
-    }
-    return link
-  }
-
-  function reconcileActiveResult(dropdown) {
-    var hits = getResultHitElements(dropdown)
-    if (!hits.length || activeResultIndex < 0 || activeResultIndex >= hits.length) {
-      resetActiveResult(dropdown)
-      return
-    }
-    setActiveResult(activeResultIndex, dropdown, false)
-  }
-
-  function getActiveResultLink() {
-    var hits = getResultHitElements()
-    if (activeResultIndex < 0 || activeResultIndex >= hits.length) return null
-    return hits[activeResultIndex].querySelector('a[href]')
-  }
-
-  function moveActiveResult(step) {
-    var hits = getResultHitElements()
-    var nextIndex = nextActiveResultIndex(activeResultIndex, hits.length, step)
-    if (nextIndex === -1) return
-    setActiveResult(nextIndex, null, true)
-  }
-
-  function activateSelectedResult(openInNewTab) {
-    var activeLink = getActiveResultLink()
-    if (!activeLink || !activeLink.href) return false
-
-    if (openInNewTab) {
-      if (typeof win.open === 'function') {
-        win.open(activeLink.href, '_blank', 'noopener')
+      $$.activeDescendant = hit.id || ''
+      if (shouldScroll && link) {
+        link.scrollIntoView?.({ block: 'nearest' })
       }
-      return true
+      return link
     }
 
-    if (win.location && typeof win.location.assign === 'function') {
-      win.location.assign(activeLink.href)
-    } else if (win.location) {
-      win.location.href = activeLink.href
+    const clearResults = () => {
+      resultsContainer.replaceChildren()
+      resetActiveResult()
+      $$.resultCount = 0
+      $$.searched = false
     }
-    return true
-  }
 
-  function openModal() {
-    if (searchInput.disabled || isModalOpen()) return
-    modal.showModal()
-    resetActiveResult()
-    updateResultCount()
-    updatePlaceholder()
-    searchInput.focus()
-  }
-
-  function handleModalClosed() {
-    resetActiveResult()
-    if (searchInput) {
-      searchInput.value = ''
-      if (EventCtor) {
-        searchInput.dispatchEvent(new EventCtor('input'))
-        searchInput.dispatchEvent(new EventCtor('keydown'))
+    const ensurePagefind = async () => {
+      if (!pagefindPromise) {
+        $$.status = 'loading'
+        const modulePath = resolveModuleUrl(props.siteRoot, 'pagefind/pagefind.js', window.location.href)
+        pagefindPromise = import(modulePath)
+          .then((mod) => (mod && mod.default ? mod.default : mod))
+          .then(async (api) => {
+            await api.options({ excerptLength: props.excerptLength })
+            await api.init()
+            $$.status = 'ready'
+            return api
+          })
+          .catch((error) => {
+            pagefindPromise = null
+            $$.status = 'error'
+            throw error
+          })
       }
-    }
-    if (modalCount) modalCount.textContent = ''
-    updatePlaceholder()
-  }
-
-  function closeModal() {
-    if (isModalOpen()) {
-      modal.close()
-    }
-  }
-
-  modal.addEventListener('close', handleModalClosed)
-
-  // Trigger button opens modal
-  triggers.forEach(function (trigger) {
-    trigger.addEventListener('click', function () {
-      openModal()
-    })
-  })
-
-  // Modal close button
-  closeButtons.forEach(function (button) {
-    button.addEventListener('click', function () {
-      closeModal()
-    })
-  })
-
-  searchInput.addEventListener('input', function () {
-    resetActiveResult()
-    updateResultCount()
-    updatePlaceholder()
-  })
-
-  searchInput.addEventListener('keydown', function (e) {
-    if (!isModalOpen()) return
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      moveActiveResult(1)
-      return
+      return pagefindPromise
     }
 
-    if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      moveActiveResult(-1)
-      return
-    }
+    const executeSearch = async () => {
+      const trimmed = String($$.query || '').trim()
+      const token = ++searchToken
+      if (!trimmed) {
+        clearResults()
+        return
+      }
 
-    if (e.key === 'Enter') {
-      if (activateSelectedResult(isNewTabEnter(e))) {
-        e.preventDefault()
+      try {
+        const api = await ensurePagefind()
+        if (token !== searchToken) return
+
+        const searchResult = await api.search(trimmed)
+        if (token !== searchToken || !searchResult) return
+
+        const pageResults = Array.isArray(searchResult.results) ? searchResult.results : []
+        const loadedResults = await Promise.all(
+          pageResults.slice(0, RESULT_LIMIT).map(async (result, rank) => ({
+            score: result.score,
+            rank,
+            data: await result.data(),
+          }))
+        )
+        if (token !== searchToken) return
+
+        let hits = collectSearchHits(loadedResults)
+        hits = filterHitsByCurrentVersion(hits, props.currentComponent, props.currentVersion)
+        hits = sortHits(hits, props.currentComponent)
+
+        renderSearchResults(document, resultsContainer, hits, tokenizeQuery(trimmed))
+        resetActiveResult()
+        $$.resultCount = hits.length
+        $$.searched = true
+      } catch (error) {
+        if (token !== searchToken) return
+        clearResults()
+        console.error('Pagefind search failed', error)
       }
     }
-  })
 
-  // "/" hotkey opens modal (not when in an input/textarea)
-  doc.addEventListener('keydown', function (e) {
-    if (!(e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey)) return
-    if (isEditableTarget(e.target)) return
-    e.preventDefault()
-    openModal()
-  })
-
-  if (typeof win.HTMLDialogElement !== 'undefined' && !('closedBy' in win.HTMLDialogElement.prototype)) {
-    var pressedOutside = false
-    var isOutsideDialog = function (e) {
-      var rect = modal.getBoundingClientRect()
-      return e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom
+    const syncOpenState = () => {
+      if (props.open && !dialog.open) {
+        dialog.showModal()
+        resetActiveResult()
+        input.focus()
+        ensurePagefind().catch((error) => {
+          console.error('Failed to initialize Pagefind', error)
+        })
+      } else if (!props.open && dialog.open) {
+        dialog.close()
+      }
     }
-    modal.addEventListener('pointerdown', function (e) {
-      pressedOutside = isOutsideDialog(e)
-    })
-    modal.addEventListener('pointerup', function (e) {
-      var shouldClose = pressedOutside && isOutsideDialog(e)
-      pressedOutside = false
-      if (shouldClose) closeModal()
-    })
-  }
 
-  // Keep result counts/placeholder in sync when search results are rendered.
-  // If a backend appends .search-result-dropdown-menu to modal-header, move it.
-  if (modalHeader && MutationObserverCtor) {
-    var headerObserver = new MutationObserverCtor(function () {
-      var dropdown = modalHeader.querySelector('.search-result-dropdown-menu')
-      if (dropdown) {
-        modalBody.appendChild(dropdown)
-        updateResultCount(dropdown)
-        updatePlaceholder(dropdown)
-        reconcileActiveResult(dropdown)
+    const onDialogClose = () => {
+      ++searchToken
+      $$.query = ''
+      clearResults()
+      host.dispatchEvent(
+        new CustomEvent('search-close', {
+          bubbles: true,
+          composed: true,
+        })
+      )
+    }
+
+    action('close', () => {
+      if (dialog.open) dialog.close()
+    })
+
+    action('search', () => {
+      executeSearch()
+    })
+
+    action('keydown', ({ evt }) => {
+      if (!evt || !dialog.open) return
+
+      if (evt.key === 'ArrowDown') {
+        evt.preventDefault()
+        const nextIndex = nextActiveResultIndex(activeResultIndex, getHitElements().length, 1)
+        if (nextIndex !== -1) setActiveResult(nextIndex, true)
+        return
+      }
+
+      if (evt.key === 'ArrowUp') {
+        evt.preventDefault()
+        const nextIndex = nextActiveResultIndex(activeResultIndex, getHitElements().length, -1)
+        if (nextIndex !== -1) setActiveResult(nextIndex, true)
+        return
+      }
+
+      if (evt.key === 'Home' && getHitElements().length > 0 && input.selectionStart === 0 && input.selectionEnd === 0) {
+        evt.preventDefault()
+        setActiveResult(0, true)
+        return
+      }
+
+      if (
+        evt.key === 'End' &&
+        getHitElements().length > 0 &&
+        input.selectionStart === input.value.length &&
+        input.selectionEnd === input.value.length
+      ) {
+        evt.preventDefault()
+        setActiveResult(getHitElements().length - 1, true)
+        return
+      }
+
+      if (evt.key === 'Enter') {
+        const hits = getHitElements()
+        if (activeResultIndex < 0 || activeResultIndex >= hits.length) return
+        const link = hits[activeResultIndex].querySelector('a[href]')
+        if (!link?.href) return
+        evt.preventDefault()
+        if (isNewTabEnter(evt)) {
+          window.open(link.href, '_blank', 'noopener')
+        } else {
+          window.location.assign(link.href)
+        }
       }
     })
-    headerObserver.observe(modalHeader, { childList: true })
 
-    var bodyObserver = new MutationObserverCtor(function () {
-      var dropdown = modalBody.querySelector('.search-result-dropdown-menu')
-      updateResultCount(dropdown)
-      updatePlaceholder(dropdown)
-      reconcileActiveResult(dropdown)
+    effect(() => {
+      if (!String($$.query || '').trim()) {
+        ++searchToken
+        clearResults()
+      }
     })
-    bodyObserver.observe(modalBody, { childList: true, subtree: true })
-  }
 
-  function updateResultCount(dropdown) {
-    if (!modalCount) return
-    var query = searchInput.value.trim()
-    if (!query) {
-      modalCount.textContent = ''
-      return
-    }
+    observeProps(syncOpenState, 'open')
+    syncOpenState()
 
-    var currentDropdown = getDropdown(dropdown)
-    var hits = 0
-    if (currentDropdown) {
-      hits = currentDropdown.querySelectorAll('.search-result-document-hit').length
-      if (!hits) hits = currentDropdown.querySelectorAll('li').length
-    }
-    modalCount.textContent = `${hits} results`
-  }
-
-  function updatePlaceholder(dropdown) {
-    if (!modalPlaceholder) return
-
-    var query = searchInput.value.trim()
-    var currentDropdown = getDropdown(dropdown)
-    var hits = 0
-    if (currentDropdown) {
-      hits = currentDropdown.querySelectorAll('.search-result-document-hit').length
-      if (!hits) hits = currentDropdown.querySelectorAll('li').length
-    }
-
-    if (!query) {
-      modalPlaceholder.classList.remove('hidden')
-      setPlaceholderText('Start typing to search docs', 'Results appear as you type.')
-      return
-    }
-
-    if (hits > 0) {
-      modalPlaceholder.classList.add('hidden')
-      return
-    }
-
-    modalPlaceholder.classList.remove('hidden')
-    setPlaceholderText(`No results for "${query}"`, 'Try another keyword.')
-  }
-
-  function setPlaceholderText(title, hint) {
-    if (modalPlaceholderTitle && modalPlaceholderTitle.textContent !== title) {
-      modalPlaceholderTitle.textContent = title
-    }
-    if (modalPlaceholderHint && modalPlaceholderHint.textContent !== hint) {
-      modalPlaceholderHint.textContent = hint
-    }
-  }
-}
-
-if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  initSearchHotkey()
-}
-
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    initSearchHotkey: initSearchHotkey,
-    isNewTabEnter: isNewTabEnter,
-    nextActiveResultIndex: nextActiveResultIndex,
-  }
-}
+    dialog.addEventListener('close', onDialogClose)
+    cleanup(() => dialog.removeEventListener('close', onDialogClose))
+    attachBackdropFallback(dialog, () => dialog.open && dialog.close(), cleanup)
+  },
+})

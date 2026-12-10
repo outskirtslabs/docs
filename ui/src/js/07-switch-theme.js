@@ -1,99 +1,52 @@
-;(function () {
-  'use strict'
+import { nextThemeByKey, normalizeTheme, themePillPos } from './lib/ui-helpers.js'
+import { rocket } from './vendor/datastar-rocket.min.js'
 
-  var THEME_KEY = 'theme'
-  var VALID = ['light', 'dark', 'system']
-  var posMap = { light: '0', dark: '1', system: '2' }
-  var mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-  var currentSetting
+rocket('ol-theme-switch', {
+  mode: 'light',
+  props: ({ oneOf }) => ({
+    theme: oneOf('light', 'dark', 'system').default('system'),
+  }),
+  manifest: {
+    events: [
+      {
+        name: 'theme-change',
+        kind: 'custom-event',
+        bubbles: true,
+        composed: true,
+        description: 'Dispatched when the user selects a theme mode with { theme }.',
+      },
+    ],
+  },
+  setup({ $$, props, observeProps, action, host }) {
+    $$.theme = normalizeTheme(props.theme)
+    $$.pillPos = () => themePillPos($$.theme)
 
-  function getStoredTheme() {
-    var stored = window.localStorage && window.localStorage.getItem(THEME_KEY)
-    return VALID.indexOf(stored) !== -1 ? stored : 'system'
-  }
+    observeProps(() => {
+      $$.theme = normalizeTheme(props.theme)
+    }, 'theme')
 
-  function saveTheme(value) {
-    window.localStorage && window.localStorage.setItem(THEME_KEY, value)
-  }
-
-  function applyEffectiveTheme(dark) {
-    document.documentElement.classList.toggle('dark-theme', dark)
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
-  }
-
-  function updateToggleUI(setting) {
-    var containers = document.querySelectorAll('.theme-toggle')
-    for (var c = 0; c < containers.length; c++) {
-      var buttons = containers[c].querySelectorAll('.theme-toggle-btn')
-      var pill = containers[c].querySelector('.theme-toggle-pill')
-      for (var i = 0; i < buttons.length; i++) {
-        var isSelected = buttons[i].getAttribute('data-theme-value') === setting
-        buttons[i].classList.toggle('active', isSelected)
-        buttons[i].setAttribute('aria-checked', String(isSelected))
-        buttons[i].setAttribute('tabindex', isSelected ? '0' : '-1')
-      }
-      if (pill) {
-        pill.setAttribute('data-pos', posMap[setting] || '2')
-      }
+    const emitChange = (value) => {
+      const next = normalizeTheme(value)
+      host.dispatchEvent(
+        new CustomEvent('theme-change', {
+          detail: { theme: next },
+          bubbles: true,
+          composed: true,
+        })
+      )
     }
-  }
 
-  function onSystemChange(e) {
-    if (currentSetting === 'system') {
-      applyEffectiveTheme(e.matches)
-    }
-  }
+    action('select', (_ctx, value) => {
+      emitChange(value)
+    })
 
-  function applyTheme(setting) {
-    currentSetting = setting
-    if (setting === 'system') {
-      applyEffectiveTheme(mediaQuery.matches)
-    } else {
-      applyEffectiveTheme(setting === 'dark')
-    }
-    updateToggleUI(setting)
-  }
-
-  // Listen for OS preference changes
-  if (mediaQuery.addEventListener) {
-    mediaQuery.addEventListener('change', onSystemChange)
-  } else if (mediaQuery.addListener) {
-    mediaQuery.addListener(onSystemChange)
-  }
-
-  // Initialize
-  var initial = getStoredTheme()
-  applyTheme(initial)
-
-  // Bind click and keyboard handlers on all toggle instances
-  var containers = document.querySelectorAll('.theme-toggle')
-  for (var c = 0; c < containers.length; c++) {
-    ;(function (buttons) {
-      for (var i = 0; i < buttons.length; i++) {
-        ;(function (index) {
-          buttons[index].addEventListener('click', function () {
-            var value = this.getAttribute('data-theme-value')
-            saveTheme(value)
-            applyTheme(value)
-          })
-          buttons[index].addEventListener('keydown', function (e) {
-            var nextIndex = -1
-            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-              nextIndex = (index + 1) % buttons.length
-            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-              nextIndex = (index - 1 + buttons.length) % buttons.length
-            } else {
-              return
-            }
-            e.preventDefault()
-            var target = buttons[nextIndex]
-            var value = target.getAttribute('data-theme-value')
-            saveTheme(value)
-            applyTheme(value)
-            target.focus()
-          })
-        })(i)
-      }
-    })(containers[c].querySelectorAll('.theme-toggle-btn'))
-  }
-})()
+    action('keydown', ({ evt }) => {
+      if (!evt) return
+      const next = nextThemeByKey($$.theme, evt.key)
+      if (!next) return
+      evt.preventDefault()
+      emitChange(next)
+      host.querySelector(`[data-theme-value="${next}"]`)?.focus()
+    })
+  },
+})

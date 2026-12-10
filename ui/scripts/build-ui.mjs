@@ -212,7 +212,7 @@ async function buildJs() {
       '--bundle',
       '--minify',
       '--format=iife',
-      '--target=es2018',
+      '--target=es2022',
       '--legal-comments=inline',
       `--outfile=${path.join(stageJsDir, 'site.js')}`,
     ]
@@ -225,6 +225,9 @@ async function buildJs() {
 
     const vendorNames = await readSortedFiles(vendorDir, '.js')
     for (const name of vendorNames) {
+      if (name === 'datastar-rocket.min.js') {
+        continue
+      }
       const srcPath = path.join(vendorDir, name)
 
       if (name.endsWith('.bundle.js')) {

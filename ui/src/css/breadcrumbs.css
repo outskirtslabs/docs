@@ -50,8 +50,15 @@ button + .breadcrumbs {
   content: none;
 }
 
+.breadcrumbs li.copy-url-item::after {
+  content: none;
+}
+
 #copy-url {
   content: "";
+  border: 0;
+  padding: 0;
+  background-color: transparent;
   filter: var(--codetools-button-filter);
   background-image: url(../img/phosphor-link-simple.svg);
   background-repeat: no-repeat;

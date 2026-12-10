@@ -2,7 +2,21 @@
   <nav class="breadcrumbs" aria-label="breadcrumbs">
     {{#if page.breadcrumbs}}
     <ul>
-      <li id="copy-url" title="Copy versioned URL"></li>
+      <li class="copy-url-item">
+        <ol-copy-url
+          url="{{{versioned_url site.url page.componentVersion.versionSegment page.url}}}"
+          reset-ms="1500"
+        >
+          <button
+            type="button"
+            id="copy-url"
+            title="Copy versioned URL"
+            aria-label="Copy versioned URL"
+            data-class:copied="$$copied"
+            data-on:click="@copy()"
+          ></button>
+        </ol-copy-url>
+      </li>
       {{#if (ne page.component.name 'ROOT')}}
       <li><a href="{{{site.url}}}" data-no-external-target>Docs</a></li>
       {{#with page.componentVersion}}

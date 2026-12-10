@@ -77,7 +77,15 @@ html.is-clipped--nav {
   padding-left: 5px;
 }
 
-.nav-menu > .nav-list .nav-list {
+ol-nav-tree {
+  display: block;
+}
+
+.nav-item-toggle + .nav-text {
+  cursor: pointer;
+}
+
+.nav-menu > ol-nav-tree > .nav-list .nav-list {
   padding: 0;
   margin: 0 0 0 0.5rem;
 }
@@ -100,7 +108,7 @@ html.is-clipped--nav {
   filter: invert() opacity(0.4);
 }
 
-.nav-menu > .nav-list + .nav-list {
+.nav-menu > ol-nav-tree > .nav-list + .nav-list {
   margin-top: 0.5rem;
 }
 
@@ -359,11 +367,11 @@ html.is-clipped--nav {
     z-index: 900;
   }
 
-  html.is-clipped--nav body.nav-sm .nav-menu > .nav-list {
+  html.is-clipped--nav body.nav-sm .nav-menu > ol-nav-tree > .nav-list {
     display: block;
     padding-left: 10px;
   }
-  body.nav-sm .nav-menu > .nav-list {
+  body.nav-sm .nav-menu > ol-nav-tree > .nav-list {
     display: none;
     position: absolute;
     top: 0;
@@ -432,7 +440,7 @@ body.nav-sm .nav-panel-menu {
   }
 
   html.dark-theme body.article .nav-collapse,
-  html.dark-theme body.article.nav-sm .nav-menu > .nav-list {
+  html.dark-theme body.article.nav-sm .nav-menu > ol-nav-tree > .nav-list {
     background-color: rgba(28, 25, 23, 0.3);
   }
 }

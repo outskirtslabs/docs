@@ -1,20 +1,51 @@
-<div class="nav-container"{{#if page.component}} data-component="{{page.component.name}}" data-version="{{page.version}}"{{/if}}>
-  <aside class="nav">
+<div
+  class="nav-container"{{#if page.component}} data-component="{{page.component.name}}" data-version="{{page.version}}"{{/if}}
+  data-class:is-active="$_navOpen"
+  data-on:click__outside="if ($_navOpen && !$_versionSwitcherOpen && !$_searchOpen) $_navOpen = false"
+>
+  <aside
+    class="nav"
+    data-effect="if ($_navOpen) { const b = el.getBoundingClientRect(); const h = window.innerHeight - Math.round(b.top); if (Math.round(b.height) !== h) el.style.height = h + 'px' } else { el.style.height = '' }"
+  >
     <div class="panels">
       <div class="nav-panel-menu is-active" data-panel="menu">
         <nav class="nav-menu">
 {{> nav-explore}}
 {{> nav-menu}}
           <div class="toggle-sm">
-            <button id="nav-toggle-2" class="nav-toggle"></button>
+            <button
+              id="nav-toggle-2"
+              type="button"
+              class="nav-toggle"
+              aria-label="Toggle navigation"
+              data-class:is-active="$_navOpen"
+              data-attr:aria-expanded="String($_navOpen)"
+              data-on:click__stop="$_navOpen = !$_navOpen"
+            ></button>
           </div>
         </nav>
       </div>
       <div class="nav-collapse">
-        <button id="nav-collapse-toggle"><span></span></button>
+        <button
+          id="nav-collapse-toggle"
+          type="button"
+          aria-label="Toggle sidebar"
+          data-on:click="$_navCollapsed = !$_navCollapsed; try { localStorage.setItem('sidebar', $_navCollapsed ? 'close' : 'open') } catch {}"
+        ><span></span></button>
       </div>
     </div>
-    <div class="nav-resize"></div>
+    <ol-nav-resize
+      class="nav-resize"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize navigation sidebar"
+      aria-valuemin="250"
+      aria-valuemax="600"
+      tabindex="0"
+      min-width="250"
+      max-width="600"
+      data-on:nav-width-change="document.documentElement.style.setProperty('--nav-width', evt.detail.width + 'px'); if (evt.detail.commit) { try { localStorage.setItem('nav-width', String(evt.detail.width)) } catch {} }"
+    ></ol-nav-resize>
   </aside>
 </div>
 <script>

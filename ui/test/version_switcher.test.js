@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const versionTree = require('../src/helpers/versionTree')
-const { doesProjectMatch, doesVersionMatch, nextVersionNav } = require('../src/js/08-version-switcher')
+const { doesProjectMatch, doesVersionMatch, nextVersionNav } = require('../src/js/lib/version-switcher-core')
 
 const sampleComponents = {
   home: {

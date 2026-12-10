@@ -7,15 +7,39 @@ const {
   collectSearchHits,
   filterHitsByCurrentVersion,
   resolveAssetPath,
+  resolveModuleUrl,
   sortHits,
   tokenizeQuery,
-} = require('../src/js/10-pagefind-search')
+} = require('../src/js/lib/pagefind-core')
 
 test('resolveAssetPath supports root and nested paths', () => {
   assert.equal(resolveAssetPath('', 'pagefind/pagefind.js'), '/pagefind/pagefind.js')
   assert.equal(resolveAssetPath('.', 'pagefind/pagefind.js'), './pagefind/pagefind.js')
   assert.equal(resolveAssetPath('..', 'pagefind/pagefind.js'), '../pagefind/pagefind.js')
   assert.equal(resolveAssetPath('/docs', 'pagefind/pagefind.js'), '/docs/pagefind/pagefind.js')
+})
+
+test('resolveModuleUrl resolves relative to page URL across root, nested, and subpath pages', () => {
+  assert.equal(
+    resolveModuleUrl('.', 'pagefind/pagefind.js', 'https://docs.outskirtslabs.com/'),
+    'https://docs.outskirtslabs.com/pagefind/pagefind.js'
+  )
+  assert.equal(
+    resolveModuleUrl('../..', 'pagefind/pagefind.js', 'https://docs.outskirtslabs.com/ol.busker/next/'),
+    'https://docs.outskirtslabs.com/pagefind/pagefind.js'
+  )
+  assert.equal(
+    resolveModuleUrl(
+      '../../..',
+      'pagefind/pagefind.js',
+      'https://docs.outskirtslabs.com/ol.busker/next/topics/proxying.html'
+    ),
+    'https://docs.outskirtslabs.com/pagefind/pagefind.js'
+  )
+  assert.equal(
+    resolveModuleUrl('../..', 'pagefind/pagefind.js', 'https://example.com/docs/ol.busker/next/'),
+    'https://example.com/docs/pagefind/pagefind.js'
+  )
 })
 
 test('tokenizeQuery strips punctuation around terms', () => {
