@@ -12,8 +12,8 @@
   "datahike-sqlite" = {
     url = "https://github.com/outskirtslabs/datahike-sqlite.git";
     rev = "ef9c39f3d56b7f4e4e42831a57b6ed6254da5f15";
-    hash = "sha256-YHhPWs8ylJmN8CcrwS+v6wSKGT1pRX0YO89fVdWhuB4=";
-    refs_hash = "sha256-dpgbQpCGqqoC1t/j2AJv3+AdGHg7k5/DKc0dS8L/654=";
+    hash = "sha256-Aga/AHaXeUQd5Xf5Jl2OSSK3WLbnIEQI7EoCT65tCfQ=";
+    refs_hash = "sha256-Ny894gObgiAa/jfpPSRpu2WeekTTLCpR4ssE40f9fZk=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };
@@ -39,17 +39,17 @@
   "fluent-tooling" = {
     url = "https://github.com/outskirtslabs/fluent-tooling.git";
     rev = "cb95e082c5a1fbef06e42bbc27a03a191720278c";
-    hash = "sha256-Qz82SzqydORlJtXOQYhQfYBD8lWZEnOBkJdX4XQG3C0=";
-    refs_hash = "sha256-GAZayLNlGYA/wV4oMrsmteTdkg5NyoJkDrj+asAIriI=";
+    hash = "sha256-+2w1dmR1k2gCf2ziVDJB8UGaRPWc+a9rUf8RPv36qmE=";
+    refs_hash = "sha256-4tJq36ht82CIvGfIRdrBQPVusoTHoaPvA0icNIZgAO4=";
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
 
   "h2o-zig" = {
     url = "https://github.com/outskirtslabs/h2o-zig.git";
-    rev = "c0989d70e5db85e9618db540455c0759f4f7c0dc";
-    hash = "sha256-44P02GNOD5nFnkpcbT/c8ndMGPLGypgAS0v5/qiYZBE=";
-    refs_hash = "sha256-RgfqbUb65FmhjJ7Yg/Y+aJyt3jUF5NKeH+bwvRF1sE4=";
+    rev = "701d19fe20ddf6e099602b3f2db801a5ed9d48d3";
+    hash = "sha256-pwoSqSrjyMD4HwDFThMBc4JZRCSDEmuZjl90RjwBBW0=";
+    refs_hash = "sha256-N7NgKWkFVE2yls9j4mlgtruT+CBUlgjfoY5AHhl5WUc=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };
@@ -57,8 +57,8 @@
   "nixos-hetzner" = {
     url = "https://github.com/outskirtslabs/nixos-hetzner.git";
     rev = "44d541a7c06e06536865445733cb5f125aa64b1e";
-    hash = "sha256-JMoUba64BwbNQJBh77tQ7QxU6rdOAF14X/1ygJ20nu4=";
-    refs_hash = "sha256-MLMCBwk5dIyKvTQXG3+D4erRKNJ0W97YjC4/N63Z0OM=";
+    hash = "sha256-0SdgdLVPJ2JN/ivX9C4wwvSwohZtbDjh/eDjrOYjp+U=";
+    refs_hash = "sha256-d6qw2Ujp4crrxSDMOc0McyQLAC2Xf8EBttbt/dSRZWY=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };
@@ -93,8 +93,8 @@
   "ol.dirs" = {
     url = "https://github.com/outskirtslabs/dirs.git";
     rev = "68e18d9b5712ba942f14811f4ebf39f2d5871722";
-    hash = "sha256-BG6hVXjezqu5C5KH2IIC4qUEW48MvyS9MlonsmAvGUc=";
-    refs_hash = "sha256-KS6x5YoAeZ/GIu1oALBMXTSG+cdZlUMLfNm9mryG/h0=";
+    hash = "sha256-uOprYI1akrGsnzj7L7zHMA4Q6S+FCJ69LI30sJM8wVQ=";
+    refs_hash = "sha256-ZAoUQ6UHWVGe5ekYO2pvL9XL8nrmjyWTCnk1y1DExN4=";
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
@@ -102,8 +102,8 @@
   "ol.llx" = {
     url = "https://github.com/outskirtslabs/llx.git";
     rev = "3c3273982c03ea0e719b27628d8a6aef829e18bc";
-    hash = "sha256-MB0H/JiDUNzElCKBK7ILe5qWCdjt1+xrTbeAZVoJRHc=";
-    refs_hash = "sha256-4MqZI8o9/l5OieRaAu320aNsJ284z2vzrcJINYMEZOs=";
+    hash = "sha256-Fi13En5K5pm+MgQXyXIgSVq7sa/a1d7SeU2yctM8cwE=";
+    refs_hash = "sha256-bG+H3rioq6Gpnmo706KRAgIvMPlOHk9MOa8OiylvXoI=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };
@@ -111,8 +111,8 @@
   "ol.protocol53" = {
     url = "https://github.com/outskirtslabs/protocol53.git";
     rev = "51217adaef5aef898715a580313b8f97cde2c7bb";
-    hash = "sha256-zd4jTEaLY7Dlab7D5CxsxHcLKVMqpSH9zkuh4mbkXOk=";
-    refs_hash = "sha256-v0GC2wAdxX5iGihZMDZ6p3fAfbsDs/PqEZoDdKGagqk=";
+    hash = "sha256-sxSds2+BlnNve/nv7NhnJVya2X/xsu12FtXdmHYBwAI=";
+    refs_hash = "sha256-gv+mn+SmjzPKjOI8BjIjNMYgDcvxP/BqHXzCdKtf/Xs=";
     branches = [ "HEAD" "docs/v*" ];
     start_path = "doc";
   };
@@ -120,8 +120,8 @@
   "ol.ron" = {
     url = "https://github.com/outskirtslabs/ron-clj.git";
     rev = "db946dbcd453c53098858295c9304109c76a5d96";
-    hash = "sha256-ezgkSRdz5xqnLs30qfxZeu+HYvbLivtzuOJxXfn7q6U=";
-    refs_hash = "sha256-of6m/9RMLFFRiQ2JxbS682fWNIHqNXz1IlDsJKekoOo=";
+    hash = "sha256-R2/tAeEdGJVO5VKoalhxuEitlXi2Ml05KbDLkBhgA8E=";
+    refs_hash = "sha256-/tiBG+AaG0uGM5lqQfkgMhJ6UluEx8PJdm/7nMm9tXc=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };
@@ -129,8 +129,8 @@
   "ol.sfv" = {
     url = "https://github.com/outskirtslabs/sfv.git";
     rev = "db2b1ae39b0df95dcc810a1d8bbed39fa5cab0e8";
-    hash = "sha256-X8UzXgWDKiYRDIIveOCoztwAImbLb3/hpcfK9/etKh0=";
-    refs_hash = "sha256-JJobQqdmR2qUAc89SMUgw/8AZdCbSOF77decFyJWk2s=";
+    hash = "sha256-SjAHnxSc7RYIqCkooNFwfl+kZ+iZsYA9CW7ZZlI0XVs=";
+    refs_hash = "sha256-Td+QlhrFw17vzmIJ9fKUUUVVCrnN3pkrCirH3o/1dVg=";
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
@@ -147,8 +147,8 @@
   "ol.sops" = {
     url = "https://github.com/outskirtslabs/sops.git";
     rev = "1dec557c7e5292cfb3fe209ee34a0e2f1a13eda8";
-    hash = "sha256-AoULT4hrw5fEyQcckz6Dt/CHEMcq32LPjbiNzsSXub8=";
-    refs_hash = "sha256-zq+VYD+M/8GguSFjaAE/ClersGxqHwgzRDAWp7+SgLM=";
+    hash = "sha256-gYd+Faxf6LJqSLAFxUQ+lcRcSFRQ5/lUQMPu1G8Ylw8=";
+    refs_hash = "sha256-wZGtSFUclblZ6zSDgh2LvtVe+JX60miFQhMneA4NeV4=";
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
@@ -156,17 +156,17 @@
   "ol.trixnity" = {
     url = "https://github.com/outskirtslabs/trixnity-clj.git";
     rev = "acd6f57e7911cdb9d7b9da2e7623025001104680";
-    hash = "sha256-K2HoePJV22WRRl4GFhuIP9VXVZpiCCjdLEm5+FOZMD8=";
-    refs_hash = "sha256-7ncjTDRHVtI67bTUOPyGudhfFp3/P2/A7bBtJ11Y6cs=";
+    hash = "sha256-eEQW/YIN2jZ4J1lETUMhZnb/ZgefLqd1fDSL7xVnw6U=";
+    refs_hash = "sha256-oZYsE5Y2n+PM5oA4cQYXZiLKLSLJkbpNm6NYTeUVZZ0=";
     branches = [ "HEAD" ];
     start_path = "doc";
   };
 
   "ol.vips" = {
     url = "https://github.com/outskirtslabs/vips.git";
-    rev = "f3a54aada67e8ab112b50349d35ce4f77e122217";
-    hash = "sha256-CuNBWwRRTj3/8pwfbnXPaVoVJbS7VpxnTGAC2x+NENM=";
-    refs_hash = "sha256-RXj+vA+9fazuJMNlg7ucU7H854F4cjPokBprxYq6YI8=";
+    rev = "21069feb71993799825409a9477dfe4f0d52d26b";
+    hash = "sha256-Gh/jQzuxZ0GkUPUQ8pRhqxybngP/NM/rk1yVXrBUCbI=";
+    refs_hash = "sha256-6gNzg0sqewtV40bFjSVXl8Jufe2izG1aOsds3NsHG80=";
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
