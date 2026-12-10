@@ -1,0 +1,106 @@
+/* Shared native <dialog> modal shell (version switcher + search modal) */
+.version-modal,
+.search-modal {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--body-font-color);
+  max-width: none;
+  max-height: none;
+  margin: 80px auto auto;
+  overflow: visible;
+}
+
+.version-modal[open],
+.search-modal[open] {
+  display: flex;
+  visibility: visible;
+}
+
+.version-modal [hidden],
+.search-modal [hidden] {
+  display: none !important;
+}
+
+.version-modal:modal,
+.search-modal:modal {
+  overscroll-behavior: contain;
+}
+
+.version-modal::backdrop,
+.search-modal::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+html.dark-theme .version-modal::backdrop,
+html.dark-theme .search-modal::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.vm-dialog,
+.search-modal-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--body-background-color);
+  border: 1px solid var(--panel-border-color);
+  border-radius: 10px;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+html.dark-theme .vm-dialog,
+html.dark-theme .search-modal-dialog {
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.55),
+    0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.vm-header:has(.vm-filter-input:focus),
+.search-modal-header:has(#search-input:focus) {
+  box-shadow: inset 0 -2px 0 var(--color-ol-orange);
+}
+
+.vm-close-btn,
+.search-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--color-ol-light-gray);
+  padding: 0.3rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vm-close-btn:hover,
+.search-modal-close:hover {
+  background: var(--color-accent-1);
+  color: var(--body-font-color);
+}
+
+.vm-close-btn:focus-visible,
+.search-modal-close:focus-visible {
+  background: var(--color-accent-1);
+  color: var(--body-font-color);
+  outline: 2px solid var(--color-ol-orange);
+  outline-offset: -2px;
+}
+
+.vm-footer kbd,
+.search-modal-keymap kbd {
+  font-family: var(--default-mono-font-family);
+  font-size: calc(10.5 / var(--rem-base) * 1rem);
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.12rem 0.35rem;
+  border-radius: 4px;
+  border: 1px solid var(--panel-border-color);
+  background: var(--body-background-color);
+}

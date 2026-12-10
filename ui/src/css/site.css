@@ -13,6 +13,7 @@
 @import "header.css";
 @import "hero.css";
 @import "footer.css";
+@import "dialog-modal.css";
 @import "version-switcher.css";
 @import "vendor/arborium-base.css";
 @import "vendor/arborium-gruvbox-light.css";

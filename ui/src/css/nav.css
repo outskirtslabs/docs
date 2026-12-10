@@ -319,6 +319,23 @@ html.is-clipped--nav {
     margin-top: 0;
   }
 
+  body.nav-sm .nav-menu .search-trigger {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin: 0 auto;
+    justify-content: center;
+  }
+
+  body.nav-sm .nav-menu .search-trigger .search-icon {
+    margin-left: 0;
+  }
+
+  body.nav-sm .nav-menu .search-trigger-text,
+  body.nav-sm .nav-menu kbd.search-key {
+    display: none;
+  }
+
   body.nav-sm button.browse-version {
     width: 36px;
     height: 36px;

@@ -101,60 +101,10 @@ html.dark-theme .vm-badge-dev {
   color: #fb923c;
 }
 
-/* Native <dialog> version switcher */
-.version-modal {
-  border: none;
-  padding: 0;
-  background: transparent;
-  color: var(--body-font-color);
-  max-width: none;
-  max-height: none;
-  margin: 80px auto auto;
-  overflow: visible;
-}
-
-.version-modal[open] {
-  display: flex;
-  visibility: visible;
-}
-
-.version-modal [hidden] {
-  display: none !important;
-}
-
-.version-modal:modal {
-  overscroll-behavior: contain;
-}
-
-.version-modal::backdrop {
-  background: rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-html.dark-theme .version-modal::backdrop {
-  background: rgba(0, 0, 0, 0.7);
-}
-
+/* Native <dialog> version switcher layout (shared modal shell lives in dialog-modal.css) */
 .vm-dialog {
-  position: relative;
   width: min(620px, calc(100vw - 2rem));
-  background: var(--body-background-color);
-  border: 1px solid var(--panel-border-color);
-  border-radius: 10px;
-  box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.18),
-    0 2px 8px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
   font-size: calc(14 / var(--rem-base) * 1rem);
-}
-
-html.dark-theme .vm-dialog {
-  box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.55),
-    0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
 .vm-header {
@@ -163,10 +113,6 @@ html.dark-theme .vm-dialog {
   gap: 0.6rem;
   padding: 0.65rem 2.75rem 0.65rem 0.85rem;
   border-bottom: 1px solid var(--panel-border-color);
-}
-
-.vm-header:has(.vm-filter-input:focus-visible) {
-  box-shadow: inset 0 -2px 0 var(--color-ol-orange);
 }
 
 .vm-search-icon {
@@ -195,23 +141,6 @@ html.dark-theme .vm-dialog {
   position: absolute;
   top: 0.45rem;
   right: 0.55rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  color: var(--color-ol-light-gray);
-  padding: 0.3rem;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.vm-close-btn:hover,
-.vm-close-btn:focus-visible {
-  background: var(--color-accent-1);
-  color: var(--body-font-color);
-  outline: 2px solid var(--color-ol-orange);
-  outline-offset: -2px;
 }
 
 /* Mobile view switcher tabs (hidden on desktop) */
@@ -498,15 +427,6 @@ html.dark-theme .vm-older-tile.is-current {
 
 .vm-footer strong {
   color: var(--body-font-color);
-}
-
-.vm-footer kbd {
-  font-family: var(--default-mono-font-family);
-  font-size: calc(10.5 / var(--rem-base) * 1rem);
-  padding: 0.08rem 0.35rem;
-  border-radius: 4px;
-  border: 1px solid var(--panel-border-color);
-  background: var(--body-background-color);
 }
 
 /* Mobile <= 640px: full-height tabbed dialog opening on versions */
