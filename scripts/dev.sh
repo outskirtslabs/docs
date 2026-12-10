@@ -8,10 +8,56 @@ DEV_SITE_URL="http://localhost:${DEV_PORT}"
 DEV_SOURCEMAPS="${DEV_SOURCEMAPS:-true}"
 DEV_PLAYBOOK="${DEV_PLAYBOOK:-playbook.yml}"
 WATCH_PATHS=(ui/src components)
-INOTIFY_EXCLUDE_REGEX='home-project-catalog\.adoc$'
-HASH_EXCLUDE_PATH='components/home/modules/ROOT/partials/home-project-catalog.adoc'
+INOTIFY_EXCLUDE_REGEX='(home-project-catalog|recent)\.adoc$'
+HASH_EXCLUDE_PATHS=(
+  'components/home/modules/ROOT/partials/home-project-catalog.adoc'
+  'components/home/modules/ROOT/pages/recent.adoc'
+)
 NGINX_HELPER="$ROOT_DIR/scripts/nginx-dev.sh"
 LIVE_RELOAD_TOKEN_PATH="$ROOT_DIR/build/site/_dev/reload.txt"
+
+collect_playbook_watch_paths() {
+  local playbook_path="$1"
+  if [[ "$playbook_path" != /* ]]; then
+    playbook_path="$ROOT_DIR/$playbook_path"
+  fi
+  [ -f "$playbook_path" ] || return 0
+
+  awk '
+    function emit() {
+      if (url ~ /^\//) {
+        path = (start_path != "") ? url "/" start_path : url
+        print path
+      }
+      url = ""
+      start_path = ""
+    }
+    /^[[:space:]]*-[[:space:]]+url:[[:space:]]*/ {
+      emit()
+      val = $0
+      sub(/^[[:space:]]*-[[:space:]]+url:[[:space:]]*/, "", val)
+      gsub(/^["'\''"]|["'\''"]$/, "", val)
+      sub(/[[:space:]]+$/, "", val)
+      url = val
+      next
+    }
+    url != "" && /^[[:space:]]+start_path:[[:space:]]*/ {
+      val = $0
+      sub(/^[[:space:]]+start_path:[[:space:]]*/, "", val)
+      gsub(/^["'\''"]|["'\''"]$/, "", val)
+      sub(/[[:space:]]+$/, "", val)
+      start_path = val
+      next
+    }
+    END { emit() }
+  ' "$playbook_path"
+}
+
+while IFS= read -r watch_dir; do
+  if [ -n "$watch_dir" ] && [ -d "$watch_dir" ]; then
+    WATCH_PATHS+=("$watch_dir")
+  fi
+done < <(collect_playbook_watch_paths "$DEV_PLAYBOOK")
 
 prepare_live_reload() {
   mkdir -p "$ROOT_DIR/build/site/_dev"
@@ -90,7 +136,7 @@ else
   echo "(tip: install inotify-tools for instant change detection)"
   LAST_HASH=""
   while true; do
-    HASH=$(find "${WATCH_PATHS[@]}" -type f ! -path "$HASH_EXCLUDE_PATH" -exec stat -c '%Y %n' {} + 2>/dev/null | sort | md5sum)
+    HASH=$(find "${WATCH_PATHS[@]}" -type f ! -path "${HASH_EXCLUDE_PATHS[0]}" ! -path "${HASH_EXCLUDE_PATHS[1]}" -exec stat -c '%Y %n' {} + 2>/dev/null | sort | md5sum)
     if [ "$HASH" != "$LAST_HASH" ] && [ -n "$LAST_HASH" ]; then
       rebuild_or_continue
     fi

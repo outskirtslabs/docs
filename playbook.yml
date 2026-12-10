@@ -12,84 +12,85 @@ urls:
   latest_version_segment: latest
   latest_version_segment_strategy: redirect:from
 content:
+  worktrees: true
   sources:
     - url: .
       branches: HEAD
       start_path: components/home
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/client-ip
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/client-ip
       branches: [HEAD, "v{0..9}*"]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/clave
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/clave
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/busker
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/busker
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/sfv
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/sfv
       branches: [HEAD, "v{0..9}*"]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/datahike-sqlite
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/datahike-sqlite
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/datastar-expressions
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/datastar-expressions
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/datomic-pro-flake
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/datomic-pro-flake
       branches: [HEAD, "v{0..9}*"]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/fluent-tooling
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/fluent-tooling
       branches: [HEAD, "v{0..9}*"]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/trixnity-clj
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/trixnity-clj
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/h2o-zig
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/h2o-zig
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/nixos-hetzner
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/nixos-hetzner
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/nixos-hetzner-demo
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/nixos-hetzner-demo
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/dirs
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/dirs
       branches: [HEAD, "v{0..9}*"]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/llx
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/llx
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/sops
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/sops
       branches: [HEAD, "v{0..9}*"]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/ron-clj
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/ron-clj
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/protocol53
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/protocol53
       branches: [HEAD, "docs/v*"]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/smolvm-clj
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/smolvm-clj
       branches: [HEAD]
       start_path: doc
 
-    - url: /home/ramblurr/src/github.com/outskirtslabs/vips
+    - url: /home/ramblurr/src/git.outskirtslabs.com/ol/vips
       branches: [HEAD, "v{0..9}*"]
       start_path: doc
 
