@@ -39,6 +39,7 @@ sed "s|@TEMP_DIR@|$RUNTIME_DIR/tmp|g" \
 sed \
   -e "s|@SITE_DIR@|$SITE_DIR|g" \
   -e "s|@REWRITE_CONF@|$REWRITE_CONF|g" \
+  -e "s|public, no-transform, max-age=1800, must-revalidate|no-store|g" \
   "$SITE_CONF_TEMPLATE" > "$SITE_CONF_PATH"
 
 cat > "$CONF_PATH" <<EOF

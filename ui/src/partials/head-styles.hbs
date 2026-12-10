@@ -8,9 +8,9 @@
   if (navWidth) document.documentElement.style.setProperty('--nav-width', `${navWidth}px`)
 }()
     </script>
-    <link rel="stylesheet" href="{{{uiRootPath}}}/css/site.css">
+    <link rel="stylesheet" href="{{{uiRootPath}}}/css/site.css?v=@@asset-hash:css/site.css@@">
     {{#if (asciidocExtensionRegistered '@asciidoctor/tabs')}}
-    <link rel="stylesheet" href="{{{uiRootPath}}}/css/vendor/asciidoctor-tabs.css">
+    <link rel="stylesheet" href="{{{uiRootPath}}}/css/vendor/asciidoctor-tabs.css?v=@@asset-hash:css/vendor/asciidoctor-tabs.css@@">
     {{/if}}
     {{#if env.SITE_ASCIINEMA_PROVIDER}}
     {{> asciinema-styles}}

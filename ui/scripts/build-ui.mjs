@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn } from 'node:child_process'
+import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
@@ -89,9 +90,9 @@ async function build() {
   await fs.mkdir(stageDir, { recursive: true })
 
   const uiVersion = await resolveUiVersion()
-  await copyStaticAssets(uiVersion)
   await buildCss()
   await buildJs()
+  await copyStaticAssets(uiVersion)
 }
 
 async function bundle() {
@@ -120,19 +121,44 @@ async function copyStaticAssets(uiVersion) {
   await copyDirectory(path.join(srcDir, 'font'), path.join(stageDir, 'font'))
   await copyDirectory(path.join(srcDir, 'img'), path.join(stageDir, 'img'))
   await copyDirectory(path.join(srcDir, 'helpers'), path.join(stageDir, 'helpers'))
-  await copyDirectory(path.join(srcDir, 'layouts'), path.join(stageDir, 'layouts'))
 
-  const partialSrcDir = path.join(srcDir, 'partials')
-  const partialDestDir = path.join(stageDir, 'partials')
-  await fs.mkdir(partialDestDir, { recursive: true })
-  const partialNames = await readSortedFiles(partialSrcDir, '.hbs')
-  for (const fileName of partialNames) {
-    const srcPath = path.join(partialSrcDir, fileName)
-    const destPath = path.join(partialDestDir, fileName)
-    const text = await fs.readFile(srcPath, 'utf8')
-    const replaced = text.replaceAll('@@antora-ui-version', uiVersion)
-    await fs.writeFile(destPath, replaced)
+  const hashCache = new Map()
+  for (const dirName of ['layouts', 'partials']) {
+    const templateSrcDir = path.join(srcDir, dirName)
+    const templateDestDir = path.join(stageDir, dirName)
+    await fs.mkdir(templateDestDir, { recursive: true })
+    const fileNames = await readSortedFiles(templateSrcDir, '.hbs')
+    for (const fileName of fileNames) {
+      const srcPath = path.join(templateSrcDir, fileName)
+      const destPath = path.join(templateDestDir, fileName)
+      const text = await fs.readFile(srcPath, 'utf8')
+      const withVersion = text.replaceAll('@@antora-ui-version', uiVersion)
+      const replaced = await replaceAssetHashTokens(withVersion, hashCache)
+      await fs.writeFile(destPath, replaced)
+    }
   }
+}
+
+async function replaceAssetHashTokens(text, hashCache) {
+  const tokenRx = /@@asset-hash:([^@]+)@@/g
+  const matches = [...text.matchAll(tokenRx)]
+  if (matches.length === 0) {
+    return text
+  }
+
+  let output = text
+  for (const match of matches) {
+    const [fullToken, relPath] = match
+    let hash = hashCache.get(relPath)
+    if (!hash) {
+      const assetPath = path.join(stageDir, relPath)
+      const content = await fs.readFile(assetPath)
+      hash = crypto.createHash('sha256').update(content).digest('hex').slice(0, 10)
+      hashCache.set(relPath, hash)
+    }
+    output = output.replaceAll(fullToken, hash)
+  }
+  return output
 }
 
 async function buildCss() {

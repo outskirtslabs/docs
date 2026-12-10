@@ -1,8 +1,8 @@
 {{> search}}
-<script src="{{{uiRootPath}}}/js/site.js"></script>
-<script async type="module" src="{{{uiRootPath}}}/js/flask.js"></script>
+<script src="{{{uiRootPath}}}/js/site.js?v=@@asset-hash:js/site.js@@"></script>
+<script async type="module" src="{{{uiRootPath}}}/js/flask.js?v=@@asset-hash:js/flask.js@@"></script>
 {{#if (asciidocExtensionRegistered '@asciidoctor/tabs')}}
-<script async src="{{{uiRootPath}}}/js/vendor/asciidoctor-tabs.js" data-sync-storage-key="docs:preferred-tab"></script>
+<script async src="{{{uiRootPath}}}/js/vendor/asciidoctor-tabs.js?v=@@asset-hash:js/vendor/asciidoctor-tabs.js@@" data-sync-storage-key="docs:preferred-tab"></script>
 {{/if}}
 {{#unless (isLocalSiteUrl site.url)}}
 <script data-goatcounter="https://count.docs.outskirtslabs.com/count" async src="//count.docs.outskirtslabs.com/count.js"></script>
