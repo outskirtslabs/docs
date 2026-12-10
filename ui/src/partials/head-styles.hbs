@@ -2,16 +2,20 @@
     <script>
 !function () {
   var root = document.documentElement
-  var theme = (localStorage && localStorage.getItem('theme')) || 'system'
+  var raw = localStorage && localStorage.getItem('theme')
+  var theme = raw === 'light' || raw === 'dark' || raw === 'system' ? raw : 'system'
   var navWidth = localStorage && localStorage.getItem('nav-width')
-  var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+  var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   root.classList.add('ol-css-pending')
   if (dark) root.classList.add('dark-theme')
   root.setAttribute('data-theme', dark ? 'dark' : 'light')
+  root.setAttribute('data-theme-pref', theme)
   if (navWidth) root.style.setProperty('--nav-width', `${navWidth}px`)
   setTimeout(function () { root.classList.remove('ol-css-pending') }, 500)
 }()
     </script>
+    <link rel="preload" as="font" type="font/woff2" href="{{{uiRootPath}}}/font/verbregular-webfont.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{{uiRootPath}}}/font/verbbold-webfont.woff2" crossorigin>
     <link rel="stylesheet" href="{{{uiRootPath}}}/css/site.css?v=@@asset-hash:css/site.css@@">
     {{#if (asciidocExtensionRegistered '@asciidoctor/tabs')}}
     <link rel="stylesheet" href="{{{uiRootPath}}}/css/vendor/asciidoctor-tabs.css?v=@@asset-hash:css/vendor/asciidoctor-tabs.css@@">

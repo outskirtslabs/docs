@@ -488,7 +488,10 @@ body.status-404 a:hover {
   color: #44403c;
 }
 
-.theme-toggle-btn.active {
+.theme-toggle-btn.active,
+html[data-theme-pref="light"] .theme-toggle-btn[data-theme-value="light"],
+html[data-theme-pref="dark"] .theme-toggle-btn[data-theme-value="dark"],
+html[data-theme-pref="system"] .theme-toggle-btn[data-theme-value="system"] {
   color: #1c1917;
 }
 
@@ -511,15 +514,23 @@ body.status-404 a:hover {
   pointer-events: none;
 }
 
-.theme-toggle-pill[data-pos="0"] {
+ol-theme-switch:not(:defined) .theme-toggle-pill,
+ol-theme-switch:not(:defined) .theme-toggle-btn {
+  transition: none;
+}
+
+.theme-toggle-pill[data-pos="0"],
+html[data-theme-pref="light"] .theme-toggle-pill {
   transform: translateX(0);
 }
 
-.theme-toggle-pill[data-pos="1"] {
+.theme-toggle-pill[data-pos="1"],
+html[data-theme-pref="dark"] .theme-toggle-pill {
   transform: translateX(28px);
 }
 
-.theme-toggle-pill[data-pos="2"] {
+.theme-toggle-pill[data-pos="2"],
+html[data-theme-pref="system"] .theme-toggle-pill {
   transform: translateX(56px);
 }
 
@@ -536,7 +547,10 @@ body.status-404 a:hover {
   color: #d6d3d1;
 }
 
-.dark-theme .theme-toggle-btn.active {
+.dark-theme .theme-toggle-btn.active,
+html.dark-theme[data-theme-pref="light"] .theme-toggle-btn[data-theme-value="light"],
+html.dark-theme[data-theme-pref="dark"] .theme-toggle-btn[data-theme-value="dark"],
+html.dark-theme[data-theme-pref="system"] .theme-toggle-btn[data-theme-value="system"] {
   color: #fafaf9;
 }
 

@@ -36,27 +36,34 @@
 
   var lastActiveFragment
   var links = {}
-  var list = headings.reduce(function (accum, heading) {
-    var link = document.createElement('a')
-    link.textContent = heading.textContent
-    links[(link.href = '#' + heading.id)] = link
-    var listItem = document.createElement('li')
-    listItem.dataset.level = parseInt(heading.nodeName.slice(1), 10) - 1
-    listItem.appendChild(link)
-    accum.appendChild(listItem)
-    return accum
-  }, document.createElement('ul'))
-
   var menu = sidebar.querySelector('.toc-menu')
   if (!menu) (menu = document.createElement('div')).className = 'toc-menu'
 
-  var title = document.createElement('h3')
-  var titleLink = document.createElement('a')
-  titleLink.href = '#page-title'
-  titleLink.textContent = sidebar.dataset.title || 'Contents'
-  title.appendChild(titleLink)
-  menu.appendChild(title)
-  menu.appendChild(list)
+  var list = menu.querySelector('ul')
+  if (list) {
+    find('a[href^="#"]', list).forEach(function (link) {
+      links[link.getAttribute('href')] = link
+    })
+  } else {
+    list = headings.reduce(function (accum, heading) {
+      var link = document.createElement('a')
+      link.textContent = heading.textContent
+      links[(link.href = '#' + heading.id)] = link
+      var listItem = document.createElement('li')
+      listItem.dataset.level = parseInt(heading.nodeName.slice(1), 10) - 1
+      listItem.appendChild(link)
+      accum.appendChild(listItem)
+      return accum
+    }, document.createElement('ul'))
+
+    var title = document.createElement('h3')
+    var titleLink = document.createElement('a')
+    titleLink.href = '#page-title'
+    titleLink.textContent = sidebar.dataset.title || 'Contents'
+    title.appendChild(titleLink)
+    menu.appendChild(title)
+    menu.appendChild(list)
+  }
 
   var startOfContent = !document.getElementById('toc') && article.querySelector('h1.page ~ :not(.is-before-toc)')
   if (startOfContent) {
@@ -66,10 +73,9 @@
     startOfContent.parentNode.insertBefore(embeddedToc, startOfContent)
   }
 
-  window.addEventListener('load', function () {
-    onScroll()
-    window.addEventListener('scroll', onScroll)
-  })
+  onScroll()
+  window.addEventListener('scroll', onScroll)
+  window.addEventListener('load', onScroll)
 
   function onScroll() {
     var scrolledBy = window.pageYOffset
@@ -83,9 +89,10 @@
         var fragment = '#' + heading.id
         if (idx === lastIdx || heading.getBoundingClientRect().top + getNumericStyleVal(heading, 'paddingTop') > ceil) {
           activeFragments.push(fragment)
-          if (lastActiveFragment.indexOf(fragment) < 0) links[fragment].classList.add('is-active')
+          if (lastActiveFragment.indexOf(fragment) < 0 && links[fragment]) links[fragment].classList.add('is-active')
         } else if (~lastActiveFragment.indexOf(fragment)) {
-          links[lastActiveFragment.shift()].classList.remove('is-active')
+          var prev = links[lastActiveFragment.shift()]
+          if (prev) prev.classList.remove('is-active')
         }
       })
       list.scrollTop = list.scrollHeight - list.offsetHeight
@@ -106,15 +113,17 @@
     })
     if (activeFragment) {
       if (activeFragment === lastActiveFragment) return
-      if (lastActiveFragment) links[lastActiveFragment].classList.remove('is-active')
+      if (lastActiveFragment && links[lastActiveFragment]) links[lastActiveFragment].classList.remove('is-active')
       var activeLink = links[activeFragment]
-      activeLink.classList.add('is-active')
-      if (list.scrollHeight > list.offsetHeight) {
-        list.scrollTop = Math.max(0, activeLink.offsetTop + activeLink.offsetHeight - list.offsetHeight)
+      if (activeLink) {
+        activeLink.classList.add('is-active')
+        if (list.scrollHeight > list.offsetHeight) {
+          list.scrollTop = Math.max(0, activeLink.offsetTop + activeLink.offsetHeight - list.offsetHeight)
+        }
+        lastActiveFragment = activeFragment
       }
-      lastActiveFragment = activeFragment
     } else if (lastActiveFragment) {
-      links[lastActiveFragment].classList.remove('is-active')
+      if (links[lastActiveFragment]) links[lastActiveFragment].classList.remove('is-active')
       lastActiveFragment = undefined
     }
   }

@@ -40,9 +40,9 @@
   <button
     type="button"
     role="radio"
-    aria-checked="true"
-    tabindex="0"
-    class="theme-toggle-btn active"
+    aria-checked="false"
+    tabindex="-1"
+    class="theme-toggle-btn"
     data-theme-value="system"
     aria-label="System theme"
     data-class:active="$$theme === 'system'"
@@ -53,5 +53,5 @@
   >
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
   </button>
-  <span class="theme-toggle-pill" data-pos="2" data-attr:data-pos="$$pillPos"></span>
+  <span class="theme-toggle-pill" data-attr:data-pos="$$pillPos"></span>
 </ol-theme-switch>

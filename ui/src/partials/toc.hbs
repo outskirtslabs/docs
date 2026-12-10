@@ -1,12 +1,25 @@
 <aside class="sidebar">
   <div class="content">
+    {{#unless (eq (or page.attributes.role page.role) '-toc')}}
+    {{#with (toc_headings page.contents (or page.attributes.toclevels 2)) as |tocItems|}}
+    {{#if tocItems.length}}
     <div
       class="toc"
-      data-title="{{{detag page.title}}}"
-      data-levels="{{{or page.attributes.toclevels 2}}}"
+      data-title="{{{detag @root.page.title}}}"
+      data-levels="{{{or @root.page.attributes.toclevels 2}}}"
     >
-      <div class="toc-menu"></div>
+      <div class="toc-menu">
+        <h3><a href="#page-title">{{{detag @root.page.title}}}</a></h3>
+        <ul>
+          {{#each tocItems}}
+          <li data-level="{{this.level}}"><a href="#{{this.id}}">{{this.text}}</a></li>
+          {{/each}}
+        </ul>
+      </div>
     </div>
+    {{/if}}
+    {{/with}}
+    {{/unless}}
     <div class="sidebar-links">
       {{#if (and page.fileUri (not env.CI))}}
         <a href="{{project_edit_url page.fileUri}}">
