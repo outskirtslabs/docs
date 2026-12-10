@@ -1,8 +1,25 @@
 <div class="context">
-  <span class="title">{{page.component.title}}</span>
-  <span class="version">{{page.componentVersion.displayVersion}}</span>
-  <button class="browse-version" id="browse-version">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm12-88a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,128Zm-88,0a12,12,0,1,1-12-12A12,12,0,0,1,96,128Z"/></svg>
+  <button
+    type="button"
+    class="browse-version ctx-trigger"
+    id="browse-version"
+    aria-label="Switch project or version: {{page.component.title}} {{page.componentVersion.displayVersion}}"
+    title="Switch project or version"
+  >
+    <span class="ctx-trigger-meta">
+      <span class="ctx-trigger-title">{{page.component.title}}</span>
+      <span class="ctx-trigger-sub">
+        <span class="ctx-trigger-version">{{page.componentVersion.displayVersion}}</span>
+        {{~#if (eq page.componentVersion.displayVersion 'next')}}
+        <span class="vm-badge vm-badge-dev">dev</span>
+        {{~else if (and page.component.latest (eq page.componentVersion.displayVersion page.component.latest.displayVersion))}}
+        <span class="vm-badge vm-badge-latest">latest</span>
+        {{~/if}}
+      </span>
+    </span>
+    <svg class="ctx-trigger-chev" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 6l3-3 3 3M5 10l3 3 3-3" />
+    </svg>
   </button>
   {{> nav-search}}
 </div>
