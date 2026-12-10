@@ -587,3 +587,39 @@ html.dark .ol-logo {
     color: #201e1d;
   }
 }
+
+/* Static build-time Mermaid diagrams */
+.doc .mermaid-block .content {
+  width: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--panel-border-color);
+  border-radius: 6px;
+  background-color: var(--body-background-color);
+  overflow-x: auto;
+}
+
+.doc .mermaid-block .mermaid-diagram {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.doc .mermaid-block.text-left .mermaid-diagram {
+  justify-content: flex-start;
+}
+
+.doc .mermaid-block.text-right .mermaid-diagram {
+  justify-content: flex-end;
+}
+
+.doc .mermaid-block .mermaid-dark {
+  display: none;
+}
+
+html.dark-theme .doc .mermaid-block .mermaid-light {
+  display: none;
+}
+
+html.dark-theme .doc .mermaid-block .mermaid-dark {
+  display: flex;
+}

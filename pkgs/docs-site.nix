@@ -8,6 +8,9 @@
   gitMinimal,
   curl,
   arborium,
+  mermaid-cli,
+  makeFontsConf,
+  dejavu_fonts,
   pagefind,
   docsUi,
   versionDate ? "19700101000000",
@@ -129,7 +132,10 @@ let
         idprefix = "";
         source-highlighter = "none";
       };
-      extensions = [ "@asciidoctor/tabs" ];
+      extensions = [
+        "@asciidoctor/tabs"
+        "./extensions/mermaid-block"
+      ];
     };
     antora.extensions = [
       {
@@ -159,11 +165,16 @@ buildNpmPackageNode22 {
   npmDepsHash = "sha256-3/gydd/Rr9GwtEro4QOYCgVCGgb/v3/mMibWBNoPUBk=";
   dontNpmBuild = true;
 
+  FONTCONFIG_FILE = makeFontsConf {
+    fontDirectories = [ dejavu_fonts ];
+  };
+
   nativeBuildInputs = [
     babashka
     gitMinimal
     curl
     arborium
+    mermaid-cli
   ];
 
   buildPhase = ''

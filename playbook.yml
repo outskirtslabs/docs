@@ -106,6 +106,7 @@ asciidoc:
     source-highlighter: none
   extensions:
     - "@asciidoctor/tabs"
+    - "./extensions/mermaid-block"
 antora:
   extensions:
     - require: "./extensions/alias-component-to-latest-version"

@@ -85,11 +85,13 @@
                 { package = pkgs.antora; }
                 { package = pkgs.arborium; }
                 { package = pkgs.babashka-unwrapped; }
+                { package = pkgs.mermaid-cli; }
               ];
               packages = (corePackages pkgs) ++ [
                 pkgs.asciidoctor
                 pkgs.esbuild
                 pkgs.lightningcss
+                pkgs.nginx
                 pkgs.nodejs_22
                 pkgs.pagefind
                 pkgs.playwright
