@@ -1,11 +1,15 @@
+    <style>html{background:#fff;color:#1c1917}html.dark-theme{background:#1c1917;color:#e7e5e4}html.ol-css-pending body{visibility:hidden}</style>
     <script>
 !function () {
+  var root = document.documentElement
   var theme = (localStorage && localStorage.getItem('theme')) || 'system'
   var navWidth = localStorage && localStorage.getItem('nav-width')
   var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
-  if (dark) document.documentElement.classList.add('dark-theme')
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
-  if (navWidth) document.documentElement.style.setProperty('--nav-width', `${navWidth}px`)
+  root.classList.add('ol-css-pending')
+  if (dark) root.classList.add('dark-theme')
+  root.setAttribute('data-theme', dark ? 'dark' : 'light')
+  if (navWidth) root.style.setProperty('--nav-width', `${navWidth}px`)
+  setTimeout(function () { root.classList.remove('ol-css-pending') }, 500)
 }()
     </script>
     <link rel="stylesheet" href="{{{uiRootPath}}}/css/site.css?v=@@asset-hash:css/site.css@@">

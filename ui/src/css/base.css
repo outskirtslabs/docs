@@ -17,6 +17,10 @@ html {
   }
 }
 
+html.ol-css-pending body {
+  visibility: visible;
+}
+
 body {
   background: var(--body-background);
   color: var(--body-font-color);
