@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 
 const versionTree = require('../src/helpers/versionTree')
-const { doesProjectMatch, doesVersionMatch } = require('../src/js/08-version-switcher')
+const { doesProjectMatch, doesVersionMatch, nextVersionNav } = require('../src/js/08-version-switcher')
 
 const sampleComponents = {
   home: {
@@ -128,4 +128,25 @@ test('focuses first project when current page belongs to excluded ROOT component
   assert.equal(items[0].isCurrent, false)
   assert.equal(items[0].isFocused, true)
   assert.equal(items[1].isFocused, false)
+})
+
+test('navigates spatially across pinned pair, 3-col older grid, and pane boundaries', () => {
+  // 2 pinned (0, 1) + 5 older (2, 3, 4 / 5, 6)
+  assert.deepEqual(nextVersionNav(0, 2, 5, 'ArrowRight', 3), { index: 1 })
+  assert.equal(nextVersionNav(1, 2, 5, 'ArrowRight', 3), null)
+  assert.deepEqual(nextVersionNav(1, 2, 5, 'ArrowLeft', 3), { index: 0 })
+  assert.deepEqual(nextVersionNav(0, 2, 5, 'ArrowLeft', 3), { pane: 'projects' })
+  assert.deepEqual(nextVersionNav(0, 2, 5, 'ArrowUp', 3), { pane: 'filter' })
+
+  // Pinned -> Older grid row 0
+  assert.deepEqual(nextVersionNav(0, 2, 5, 'ArrowDown', 3), { index: 2 })
+  assert.deepEqual(nextVersionNav(1, 2, 5, 'ArrowDown', 3), { index: 3 })
+
+  // Within 3-col Older grid
+  assert.deepEqual(nextVersionNav(2, 2, 5, 'ArrowRight', 3), { index: 3 })
+  assert.deepEqual(nextVersionNav(2, 2, 5, 'ArrowLeft', 3), { pane: 'projects' })
+  assert.deepEqual(nextVersionNav(3, 2, 5, 'ArrowLeft', 3), { index: 2 })
+  assert.deepEqual(nextVersionNav(4, 2, 5, 'ArrowDown', 3), { index: 6 }) // clamps to last item on partial row
+  assert.deepEqual(nextVersionNav(5, 2, 5, 'ArrowUp', 3), { index: 2 })
+  assert.deepEqual(nextVersionNav(3, 2, 5, 'ArrowUp', 3), { index: 1 })
 })

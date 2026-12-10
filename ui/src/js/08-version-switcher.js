@@ -1,5 +1,7 @@
 'use strict'
 
+var OLDER_GRID_COLS = 3
+
 function matchesQuery(text, query) {
   if (!query) return true
   return String(text || '')
@@ -24,6 +26,65 @@ function doesVersionMatch(projectTitle, versionLabel, rawQuery) {
   return matchesQuery(versionLabel, query)
 }
 
+function nextVersionNav(currentIndex, pinnedCount, olderCount, key, cols) {
+  var gridCols = cols || OLDER_GRID_COLS
+  var total = pinnedCount + olderCount
+  if (total <= 0) return null
+
+  var inPinned = currentIndex < pinnedCount
+  if (key === 'ArrowRight') {
+    if (inPinned) {
+      return currentIndex + 1 < pinnedCount ? { index: currentIndex + 1 } : null
+    }
+    var rightCol = (currentIndex - pinnedCount) % gridCols
+    return rightCol < gridCols - 1 && currentIndex + 1 < total ? { index: currentIndex + 1 } : null
+  }
+
+  if (key === 'ArrowLeft') {
+    if (inPinned) {
+      return currentIndex > 0 ? { index: currentIndex - 1 } : { pane: 'projects' }
+    }
+    var leftCol = (currentIndex - pinnedCount) % gridCols
+    return leftCol > 0 ? { index: currentIndex - 1 } : { pane: 'projects' }
+  }
+
+  if (key === 'ArrowDown') {
+    if (inPinned) {
+      if (olderCount <= 0) return null
+      return { index: pinnedCount + Math.min(currentIndex, olderCount - 1) }
+    }
+    var olderIdx = currentIndex - pinnedCount
+    if (olderIdx + gridCols < olderCount) {
+      return { index: currentIndex + gridCols }
+    }
+    var curRow = Math.floor(olderIdx / gridCols)
+    var lastRow = Math.floor((olderCount - 1) / gridCols)
+    if (curRow < lastRow) {
+      return { index: pinnedCount + olderCount - 1 }
+    }
+    return null
+  }
+
+  if (key === 'ArrowUp') {
+    if (inPinned) {
+      return { pane: 'filter' }
+    }
+    var upIdx = currentIndex - pinnedCount
+    if (upIdx >= gridCols) {
+      return { index: currentIndex - gridCols }
+    }
+    if (pinnedCount > 0) {
+      return { index: Math.min(upIdx, pinnedCount - 1) }
+    }
+    return { pane: 'filter' }
+  }
+
+  if (key === 'Home') return { index: 0 }
+  if (key === 'End') return { index: total - 1 }
+
+  return null
+}
+
 function initVersionSwitcher(options) {
   var opts = options || {}
   var doc = opts.document || document
@@ -35,6 +96,8 @@ function initVersionSwitcher(options) {
 
   var filterInput = modal.querySelector('#vm-filter')
   var closeBtn = modal.querySelector('.vm-close-btn')
+  var leftPane = modal.querySelector('.vm-pane-left')
+  var rightPane = modal.querySelector('.vm-pane-right')
   var rightTitle = modal.querySelector('#vm-right-title')
   var mobileProjLabel = modal.querySelector('#vm-mobile-proj-label')
   var projEmpty = modal.querySelector('#vm-proj-empty')
@@ -71,6 +134,30 @@ function initVersionSwitcher(options) {
     return null
   }
 
+  function getVisibleVersionLinks(panel) {
+    if (!panel || panel.hidden) return []
+    return Array.prototype.slice.call(panel.querySelectorAll('[data-vm-version]:not([hidden])'))
+  }
+
+  function syncVersionTabStops(panel, preferredLink) {
+    var links = getVisibleVersionLinks(panel)
+    if (!links.length) return null
+    var target = preferredLink && links.indexOf(preferredLink) !== -1 ? preferredLink : null
+    if (!target) {
+      for (var i = 0; i < links.length; i++) {
+        if (links[i].classList.contains('is-current')) {
+          target = links[i]
+          break
+        }
+      }
+    }
+    if (!target) target = links[0]
+    links.forEach(function (link) {
+      link.setAttribute('tabindex', link === target ? '0' : '-1')
+    })
+    return target
+  }
+
   function applyVersionFilter(panel, query) {
     if (!panel) {
       if (verEmpty) verEmpty.hidden = false
@@ -100,6 +187,7 @@ function initVersionSwitcher(options) {
       olderGroup.hidden = olderVisible === 0
     }
 
+    syncVersionTabStops(panel)
     if (verEmpty) verEmpty.hidden = visibleCount > 0
     return visibleCount
   }
@@ -114,6 +202,7 @@ function initVersionSwitcher(options) {
       var selected = item.getAttribute('data-vm-proj-item') === name
       btn.classList.toggle('is-focused', selected)
       btn.setAttribute('aria-selected', String(selected))
+      btn.setAttribute('tabindex', selected ? '0' : '-1')
       if (selected) {
         titleText = btn.getAttribute('data-vm-proj-title') || name
       }
@@ -130,6 +219,29 @@ function initVersionSwitcher(options) {
     if (mobileProjLabel) mobileProjLabel.textContent = titleText
 
     applyVersionFilter(activePanel, filterInput ? filterInput.value : '')
+  }
+
+  function focusFocusedProjectButton() {
+    if (isMobileViewport()) setMobileTab('projects')
+    var focusedBtn = modal.querySelector('[data-vm-proj].is-focused')
+    if (focusedBtn) {
+      focusedBtn.focus()
+      if (typeof focusedBtn.scrollIntoView === 'function') {
+        focusedBtn.scrollIntoView({ block: 'nearest' })
+      }
+    }
+  }
+
+  function focusActiveVersionLink() {
+    if (isMobileViewport()) setMobileTab('versions')
+    var panel = findPanel(focusedComponent)
+    var target = syncVersionTabStops(panel)
+    if (target) {
+      target.focus()
+      if (typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'nearest' })
+      }
+    }
   }
 
   function applyFilter() {
@@ -202,7 +314,7 @@ function initVersionSwitcher(options) {
     if (isOpen()) modal.close()
   }
 
-  function moveProjectSelection(delta) {
+  function moveProjectSelection(delta, moveDomFocus) {
     var visible = projItems.filter(function (item) {
       return !item.hidden
     })
@@ -218,8 +330,27 @@ function initVersionSwitcher(options) {
     var nextName = visible[nextIdx].getAttribute('data-vm-proj-item')
     focusProject(nextName)
     var nextBtn = visible[nextIdx].querySelector('[data-vm-proj]')
-    if (nextBtn && typeof nextBtn.scrollIntoView === 'function') {
-      nextBtn.scrollIntoView({ block: 'nearest' })
+    if (nextBtn) {
+      if (moveDomFocus) nextBtn.focus()
+      if (typeof nextBtn.scrollIntoView === 'function') {
+        nextBtn.scrollIntoView({ block: 'nearest' })
+      }
+    }
+  }
+
+  function selectEdgeProject(toEnd, moveDomFocus) {
+    var visible = projItems.filter(function (item) {
+      return !item.hidden
+    })
+    if (!visible.length) return
+    var item = toEnd ? visible[visible.length - 1] : visible[0]
+    focusProject(item.getAttribute('data-vm-proj-item'))
+    var btn = item.querySelector('[data-vm-proj]')
+    if (btn) {
+      if (moveDomFocus) btn.focus()
+      if (typeof btn.scrollIntoView === 'function') {
+        btn.scrollIntoView({ block: 'nearest' })
+      }
     }
   }
 
@@ -239,10 +370,105 @@ function initVersionSwitcher(options) {
     filterInput.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') {
         e.preventDefault()
-        moveProjectSelection(1)
+        moveProjectSelection(1, false)
       } else if (e.key === 'ArrowUp') {
         e.preventDefault()
-        moveProjectSelection(-1)
+        moveProjectSelection(-1, false)
+      } else if (e.key === 'ArrowRight') {
+        var atEnd =
+          typeof filterInput.selectionStart !== 'number' ||
+          (filterInput.selectionStart === filterInput.value.length &&
+            filterInput.selectionEnd === filterInput.value.length)
+        if (atEnd) {
+          e.preventDefault()
+          focusActiveVersionLink()
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        var links = getVisibleVersionLinks(findPanel(focusedComponent))
+        if (links.length === 1) {
+          links[0].click()
+        } else if (links.length > 1) {
+          focusActiveVersionLink()
+        }
+      }
+    })
+  }
+
+  if (leftPane) {
+    leftPane.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        moveProjectSelection(1, true)
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        moveProjectSelection(-1, true)
+      } else if (e.key === 'Home') {
+        e.preventDefault()
+        selectEdgeProject(false, true)
+      } else if (e.key === 'End') {
+        e.preventDefault()
+        selectEdgeProject(true, true)
+      } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
+        e.preventDefault()
+        var activeLinks = getVisibleVersionLinks(findPanel(focusedComponent))
+        if (e.key === 'Enter' && activeLinks.length === 1 && !isMobileViewport()) {
+          activeLinks[0].click()
+        } else {
+          focusActiveVersionLink()
+        }
+      }
+    })
+  }
+
+  if (rightPane) {
+    rightPane.addEventListener('keydown', function (e) {
+      if (
+        e.key !== 'ArrowLeft' &&
+        e.key !== 'ArrowRight' &&
+        e.key !== 'ArrowUp' &&
+        e.key !== 'ArrowDown' &&
+        e.key !== 'Home' &&
+        e.key !== 'End'
+      ) {
+        return
+      }
+      var panel = findPanel(focusedComponent)
+      var links = getVisibleVersionLinks(panel)
+      if (!links.length) return
+
+      var activeLink = doc.activeElement && doc.activeElement.closest ? doc.activeElement.closest('[data-vm-version]') : null
+      var currentIdx = links.indexOf(activeLink)
+      if (currentIdx === -1) {
+        e.preventDefault()
+        focusActiveVersionLink()
+        return
+      }
+
+      var pinnedCount = 0
+      for (var i = 0; i < links.length; i++) {
+        if (links[i].getAttribute('data-vm-kind') === 'pinned') pinnedCount++
+      }
+      var olderCount = links.length - pinnedCount
+      var next = nextVersionNav(currentIdx, pinnedCount, olderCount, e.key, OLDER_GRID_COLS)
+      if (!next) return
+
+      e.preventDefault()
+      if (next.pane === 'projects') {
+        focusFocusedProjectButton()
+        return
+      }
+      if (next.pane === 'filter') {
+        if (filterInput) filterInput.focus()
+        return
+      }
+      var target = links[next.index]
+      if (target) {
+        syncVersionTabStops(panel, target)
+        target.focus()
+        if (typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ block: 'nearest' })
+        }
       }
     })
   }
@@ -270,24 +496,21 @@ function initVersionSwitcher(options) {
         setMobileTab('versions')
       }
     })
-    btn.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        moveProjectSelection(1)
-        var focusedBtn = modal.querySelector('[data-vm-proj].is-focused')
-        if (focusedBtn) focusedBtn.focus()
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        moveProjectSelection(-1)
-        var prevBtn = modal.querySelector('[data-vm-proj].is-focused')
-        if (prevBtn) prevBtn.focus()
-      }
-    })
   })
 
   mobileTabs.forEach(function (btn) {
     btn.addEventListener('click', function () {
       setMobileTab(btn.getAttribute('data-vm-tab'))
+    })
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault()
+        var current = btn.getAttribute('data-vm-tab')
+        var nextTab = current === 'versions' ? 'projects' : 'versions'
+        setMobileTab(nextTab)
+        var nextBtn = modal.querySelector('[data-vm-tab="' + nextTab + '"]')
+        if (nextBtn) nextBtn.focus()
+      }
     })
   })
 
@@ -324,6 +547,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     doesProjectMatch: doesProjectMatch,
     doesVersionMatch: doesVersionMatch,
+    nextVersionNav: nextVersionNav,
     initVersionSwitcher: initVersionSwitcher,
   }
 }

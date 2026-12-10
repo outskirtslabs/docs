@@ -25,12 +25,6 @@
         spellcheck="false"
         aria-label="Filter projects or versions"
       />
-      <button type="button" class="vm-close-btn" aria-label="Close version switcher">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true">
-          <line x1="200" y1="56" x2="56" y2="200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"></line>
-          <line x1="200" y1="200" x2="56" y2="56" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"></line>
-        </svg>
-      </button>
     </div>
 
     <div class="vm-mobile-tabs" role="group" aria-label="Switch view">
@@ -59,7 +53,7 @@
         <div class="vm-pane-head">
           <span>Projects</span>
         </div>
-        <div class="vm-pane-scroll">
+        <div class="vm-pane-scroll" tabindex="-1">
           <ul class="vm-proj-list" role="listbox" aria-label="Projects">
             {{#each switcherProjects}}
             <li
@@ -76,6 +70,7 @@
                 data-vm-proj="{{./name}}"
                 data-vm-proj-title="{{./title}}"
                 aria-selected="{{#if ./isFocused}}true{{else}}false{{/if}}"
+                tabindex="{{#if ./isFocused}}0{{else}}-1{{/if}}"
               >
                 <span class="vm-proj-name">
                   {{~#if ./isCurrent}}<span class="vm-cur-dot" aria-hidden="true"></span>{{/if~}}
@@ -96,7 +91,7 @@
         <div class="vm-pane-head">
           <span id="vm-right-title">{{#each switcherProjects}}{{#if ./isFocused}}{{./title}}{{/if}}{{/each}}</span>
         </div>
-        <div class="vm-pane-scroll">
+        <div class="vm-pane-scroll" tabindex="-1">
           {{#each switcherProjects}}
           <div
             class="vm-ver-panel"
@@ -111,6 +106,7 @@
                 class="vm-pin-card{{#if ./isCurrent}} is-current{{/if}}"
                 href="{{{relativize ./url}}}"
                 data-vm-version="{{./displayVersion}}"
+                data-vm-kind="pinned"
                 {{#if ./isCurrent}}aria-current="page"{{/if}}
               >
                 <span class="vm-pin-top">
@@ -135,6 +131,7 @@
                   class="vm-older-tile{{#if ./isCurrent}} is-current{{/if}}"
                   href="{{{relativize ./url}}}"
                   data-vm-version="{{./displayVersion}}"
+                  data-vm-kind="older"
                   {{#if ./isCurrent}}aria-current="page"{{/if}}
                 >{{./displayVersion}}</a>
                 {{/each}}
@@ -150,8 +147,15 @@
 
     <div class="vm-footer">
       <span>Viewing <strong>{{@root.page.component.title}} {{@root.page.componentVersion.displayVersion}}</strong></span>
-      <span class="vm-footer-hint"><kbd>Esc</kbd> close</span>
+      <span class="vm-footer-hint"><kbd>↑↓←→</kbd> nav · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</span>
     </div>
+
+    <button type="button" class="vm-close-btn" aria-label="Close version switcher">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 256 256" aria-hidden="true">
+        <line x1="200" y1="56" x2="56" y2="200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"></line>
+        <line x1="200" y1="200" x2="56" y2="56" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="20"></line>
+      </svg>
+    </button>
   </div>
 </dialog>
 {{/with}}

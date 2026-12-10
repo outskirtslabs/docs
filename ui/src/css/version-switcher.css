@@ -137,6 +137,7 @@ html.dark-theme .version-modal::backdrop {
 }
 
 .vm-dialog {
+  position: relative;
   width: min(620px, calc(100vw - 2rem));
   background: var(--body-background-color);
   border: 1px solid var(--panel-border-color);
@@ -160,7 +161,7 @@ html.dark-theme .vm-dialog {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.65rem 0.85rem;
+  padding: 0.65rem 2.75rem 0.65rem 0.85rem;
   border-bottom: 1px solid var(--panel-border-color);
 }
 
@@ -191,6 +192,9 @@ html.dark-theme .vm-dialog {
 }
 
 .vm-close-btn {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.55rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -206,6 +210,8 @@ html.dark-theme .vm-dialog {
 .vm-close-btn:focus-visible {
   background: var(--color-accent-1);
   color: var(--body-font-color);
+  outline: 2px solid var(--color-ol-orange);
+  outline-offset: -2px;
 }
 
 /* Mobile view switcher tabs (hidden on desktop) */
@@ -289,6 +295,11 @@ html.dark-theme .vm-proj-btn:hover {
   font-weight: 600;
 }
 
+.vm-proj-btn:focus-visible {
+  outline: 2px solid var(--color-ol-orange);
+  outline-offset: -2px;
+}
+
 .vm-proj-name {
   display: inline-flex;
   align-items: center;
@@ -365,6 +376,13 @@ html.dark-theme .vm-ver-badge.is-dev {
   border-color: rgba(231, 98, 39, 0.5);
   background: var(--color-accent-1);
   text-decoration: none;
+}
+
+.vm-pin-card:focus-visible,
+.vm-older-tile:focus-visible,
+.vm-mobile-tab:focus-visible {
+  outline: 2px solid var(--color-ol-orange);
+  outline-offset: 1px;
 }
 
 .vm-pin-card.is-current {
