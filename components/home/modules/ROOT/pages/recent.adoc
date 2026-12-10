@@ -18,9 +18,21 @@ Full release feed across all tracked projects.
 | link:../ol.vips/0.2.0/[ol.vips]
 | `v0.2.0`
 
+| 2026-11-20
+| link:../ol.busker/0.0.7/[ol.busker]
+| `v0.0.7`
+
+| 2026-11-15
+| link:../ol.busker/0.0.6/[ol.busker]
+| `v0.0.6`
+
 | 2026-11-06
 | link:../ol.smolvm/next/[ol.smolvm]
 | `experimental`
+
+| 2026-10-20
+| link:../datomic-pro-flake/0.16/[datomic-pro-flake]
+| `v0.16.0`
 
 | 2026-09-25
 | link:../ol.protocol53/0.0.1/[ol.protocol53]
@@ -29,6 +41,10 @@ Full release feed across all tracked projects.
 | 2026-09-25
 | link:../ol.vips/0.1.0/[ol.vips]
 | `v0.1.0`
+
+| 2026-09-24
+| link:../ol.busker/0.0.5/[ol.busker]
+| `v0.0.5`
 
 | 2026-08-29
 | link:../ol.sfv/0.2/[ol.sfv]
@@ -105,10 +121,6 @@ Full release feed across all tracked projects.
 | 2025-10-20
 | link:../h2o-zig/next/[h2o-zig]
 | `maturing`
-
-| 2025-10-10
-| link:../ol.busker/next/[ol.busker]
-| `experimental`
 
 | 2025-09-08
 | link:../datomic-pro-flake/0.8/[datomic-pro-flake]

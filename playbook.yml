@@ -27,7 +27,7 @@ content:
       start_path: doc
 
     - url: /home/ramblurr/src/git.outskirtslabs.com/ol/busker
-      branches: [HEAD]
+      branches: [HEAD, "v{0..9}*"]
       start_path: doc
 
     - url: /home/ramblurr/src/git.outskirtslabs.com/ol/sfv

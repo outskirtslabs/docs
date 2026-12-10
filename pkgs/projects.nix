@@ -30,8 +30,8 @@
   "datomic-pro-flake" = {
     url = "https://github.com/outskirtslabs/datomic-pro-flake.git";
     rev = "486f260798a8d30ff6ef48603c08f016bcf27bd3";
-    hash = "sha256-D2cVaSQzEflawQWR+lO9Y1OtKke0lNY/+ZOAeByDVaE=";
-    refs_hash = "sha256-S0cne+9O6cQp7eqqNeRINnHMuu7BnoynYauxJeiCR10=";
+    hash = "sha256-Xrc5D8O4eHf8XYC9iy5tzcNe2Ytuvo+BMIYgw2g8LUo=";
+    refs_hash = "sha256-97JdOwG27Z8hJPkNGNhW7xaYu+FeDJleROyth9uPYa8=";
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
@@ -75,9 +75,9 @@
   "ol.busker" = {
     url = "https://github.com/outskirtslabs/busker.git";
     rev = "7934b6ba8daa415b9389368b36a3cc888221cd55";
-    hash = "sha256-5LZBsFGj4EfPastfkWGUhRIvoGhGvyCpSywhI+r46Qw=";
-    refs_hash = "sha256-FDNy95/qAg1SuByCSf+6SrTD8of309LYxzSjmPr+/Hc=";
-    branches = [ "HEAD" ];
+    hash = "sha256-9y9Qn97lfZ/gjYFPBsuI7P9L5fCtX7v+mfnTFmzpR/U=";
+    refs_hash = "sha256-kyXhvEesWduxTtMSVSnFNkc3Zf+6hzT1ZHwnJRDz7rQ=";
+    branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
 
