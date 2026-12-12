@@ -74,9 +74,9 @@
 
   "ol.busker" = {
     url = "https://github.com/outskirtslabs/busker.git";
-    rev = "7934b6ba8daa415b9389368b36a3cc888221cd55";
-    hash = "sha256-9y9Qn97lfZ/gjYFPBsuI7P9L5fCtX7v+mfnTFmzpR/U=";
-    refs_hash = "sha256-kyXhvEesWduxTtMSVSnFNkc3Zf+6hzT1ZHwnJRDz7rQ=";
+    rev = "2ba2d06918527d22c8719c4e9ed7ea5d2c9af580";
+    hash = "sha256-nIFxxyon1QCOJVIZ9Qd7afYaNz/pfj9WPDG+nilf3C8=";
+    refs_hash = "sha256-GNJQfJypcUjjXr69cwlaBLlAOh20upmKNgUXCZ6bU+E=";
     branches = [ "HEAD" "v{0..9}*" ];
     start_path = "doc";
   };
